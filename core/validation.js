@@ -1,0 +1,84 @@
+const LISTS = ["epaves", "pieces", "ventes", "clients"];
+const ROOT_KEYS = new Set([...LISTS, "version", "exporteLe"]);
+const SCHEMAS = {
+  epaves: { required: ["id", "marque", "modele", "annee", "prixAchat", "dateAchat"], allowed: ["id", "marque", "modele", "annee", "prixAchat", "dateAchat"] },
+  pieces: { required: ["id", "nom", "epaveId", "prixVente", "emplacement", "etat", "photoUrl", "seuilCritique", "statut", "dateAjout"], allowed: ["id", "nom", "epaveId", "prixVente", "emplacement", "etat", "photoUrl", "seuilCritique", "statut", "dateAjout", "dateVente"] },
+  ventes: { required: ["id", "pieceId", "clientId", "dateVente", "prixVente", "cout", "benefice"], allowed: ["id", "pieceId", "clientId", "dateVente", "prixVente", "cout", "benefice"] },
+  clients: { required: ["id", "nom", "email", "telephone", "dateCreation"], allowed: ["id", "nom", "email", "telephone", "dateCreation"] },
+};
+const fail = (message) => { throw new Error(message); };
+const object = (value, label) => {
+  if (!value || typeof value !== "object" || Array.isArray(value)) fail(`${label} doit être un objet.`);
+  return value;
+};
+const text = (value, label, { required = true, max = 200 } = {}) => {
+  if (typeof value !== "string" || value.length > max || (required && !value.trim())) fail(`${label} est invalide.`);
+  return value.trim();
+};
+const date = (value, label) => {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T/.test(value) || !Number.isFinite(Date.parse(value))) fail(`${label} est invalide.`);
+  const parsed = new Date(value);
+  if (parsed.toISOString() !== value) fail(`${label} doit être une date ISO valide.`);
+};
+const amount = (value, label, { signed = false, precision = true } = {}) => {
+  if (typeof value !== "number" || !Number.isFinite(value) || (!signed && value < 0) || Math.abs(value) > 1_000_000_000 || (precision && Math.abs(Math.round(value * 100) - value * 100) > 1e-8)) fail(`${label} doit être un montant valide${signed ? "" : ", positif ou nul"} (maximum 1 milliard €, deux décimales).`);
+};
+function assertShape(item, type, index) {
+  object(item, `${type}[${index}]`);
+  const schema = SCHEMAS[type];
+  for (const key of Object.keys(item)) if (!schema.allowed.includes(key)) fail(`Champ inattendu « ${type}.${key} ».`);
+  for (const key of schema.required) if (!(key in item)) fail(`Champ manquant « ${type}.${key} ».`);
+  text(item.id, `${type}[${index}].id`, { max: 100 });
+  if (type === "epaves") {
+    text(item.marque, "Marque", { max: 80 }); text(item.modele, "Modèle", { max: 100 });
+    if (item.annee !== null && (!Number.isInteger(item.annee) || item.annee < 1900 || item.annee > 2100)) fail("Année d’épave invalide.");
+    amount(item.prixAchat, "Prix d’achat"); date(item.dateAchat, "Date d’achat");
+  } else if (type === "pieces") {
+    text(item.nom, "Nom de pièce", { max: 120 }); text(item.epaveId, "Référence d’épave", { max: 100 });
+    for (const key of ["emplacement", "etat"]) text(item[key], key, { required: false, max: 120 });
+    text(item.photoUrl, "Lien photo", { required: false, max: 2048 });
+    if (item.photoUrl) { let url; try { url = new URL(item.photoUrl); } catch { fail("Lien photo invalide."); } if (!["http:", "https:"].includes(url.protocol)) fail("Le lien photo doit utiliser HTTP ou HTTPS."); }
+    amount(item.prixVente, "Prix de vente");
+    if (!Number.isInteger(item.seuilCritique) || item.seuilCritique < 0 || item.seuilCritique > 1_000_000) fail("Seuil critique invalide.");
+    if (!["en stock", "réservé", "vendu"].includes(item.statut)) fail("Statut de pièce invalide."); date(item.dateAjout, "Date d’ajout");
+    if (item.dateVente !== undefined) date(item.dateVente, "Date de vente");
+  } else if (type === "clients") {
+    text(item.nom, "Nom client", { max: 120 }); text(item.email, "Courriel", { required: false, max: 254 });
+    if (item.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(item.email)) fail("Courriel client invalide.");
+    text(item.telephone, "Téléphone", { required: false, max: 40 }); date(item.dateCreation, "Date de création client");
+  } else {
+    text(item.pieceId, "Référence de pièce", { max: 100 }); text(item.clientId, "Référence client", { max: 100 }); date(item.dateVente, "Date de vente");
+    amount(item.prixVente, "Prix de vente"); amount(item.cout, "Coût", { precision: false }); amount(item.benefice, "Bénéfice", { signed: true, precision: false });
+    // Legacy sales stored unrounded cost/profit values; compare at cent precision to remain compatible.
+    if (Math.round((item.prixVente - item.cout) * 100) !== Math.round(item.benefice * 100)) fail("Le bénéfice enregistré ne correspond pas au prix de vente et au coût.");
+  }
+}
+
+export function validerEtat(donnees, { accepterMeta = true } = {}) {
+  object(donnees, "La sauvegarde");
+  for (const key of Object.keys(donnees)) if (!ROOT_KEYS.has(key)) fail(`Champ racine inattendu « ${key} ».`);
+  if (!accepterMeta && ("version" in donnees || "exporteLe" in donnees)) fail("Métadonnées non attendues.");
+  if (donnees.version !== undefined && donnees.version !== 1) fail("Version de sauvegarde incompatible.");
+  if (donnees.exporteLe !== undefined) date(donnees.exporteLe, "Date d’export");
+  for (const key of LISTS) if (!Array.isArray(donnees[key]) || donnees[key].length > 100_000) fail(`La liste « ${key} » est manquante ou trop volumineuse.`);
+  for (const key of LISTS) {
+    const ids = new Set();
+    donnees[key].forEach((item, index) => { assertShape(item, key, index); if (ids.has(item.id)) fail(`Identifiant dupliqué dans « ${key} ».`); ids.add(item.id); });
+  }
+  const epaves = new Set(donnees.epaves.map((x) => x.id));
+  const pieces = new Map(donnees.pieces.map((x) => [x.id, x]));
+  const clients = new Set(donnees.clients.map((x) => x.id));
+  for (const piece of donnees.pieces) if (!epaves.has(piece.epaveId)) fail(`Épave introuvable pour la pièce « ${piece.nom} ».`);
+  const ventesPieces = new Set();
+  for (const vente of donnees.ventes) {
+    const piece = pieces.get(vente.pieceId);
+    if (!piece || !clients.has(vente.clientId)) fail("Une vente référence une pièce ou un client absent.");
+    if (ventesPieces.has(vente.pieceId)) fail("Plusieurs ventes référencent la même pièce.");
+    ventesPieces.add(vente.pieceId);
+    if (piece.statut !== "vendu") fail("Une pièce vendue doit avoir le statut « vendu ».");
+  }
+  for (const piece of donnees.pieces) if (piece.statut === "vendu" && !ventesPieces.has(piece.id)) fail("Une pièce au statut vendu doit posséder une vente associée.");
+  return { epaves: donnees.epaves, pieces: donnees.pieces, ventes: donnees.ventes, clients: donnees.clients };
+}
+
+export { LISTS as LISTES_DONNEES };
