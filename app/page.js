@@ -24,6 +24,7 @@ export default function PageAccueil() {
   const [filtreEpave, setFiltreEpave] = useState("toutes");
   const [tri, setTri] = useState("recent");
   const [periode, setPeriode] = useState("toutes");
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     let actif = true;
@@ -95,12 +96,38 @@ export default function PageAccueil() {
     const limite = new Date(maintenant); limite.setDate(limite.getDate() - (periode === "30" ? 30 : 7)); return date >= limite && date <= maintenant;
   }).reverse();
 
+  const scrollTo = (id) => {
+    setMenuOpen(false);
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+  };
+
   if (!pret) return <main className="conteneur"><p>Chargement des données…</p></main>;
   if (chargementErreur) return <main className="conteneur"><header className="entete"><div><p className="surtitre">Gestion d’activité</p><h1>Mimouni Car Store</h1><p className="sous-titre">Les données existantes sont conservées tant que l’import d’une sauvegarde valide n’a pas réussi.</p></div></header><p className="message-erreur" role="alert">{erreur}</p><section className="panneau sauvegarde"><div><h2>Restaurer une sauvegarde valide</h2><p className="aide">Les données ne seront remplacées qu’après validation complète et confirmation.</p></div><label className="bouton secondaire bouton-fichier">Choisir un JSON<input type="file" accept="application/json,.json" onChange={importerJSON} /></label></section></main>;
 
   return <main className="conteneur">
+    {/* Bouton hamburger flottant */}
+    <button className="fab-hamburger" onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu">
+      <span /><span /><span />
+    </button>
+
+    {/* Overlay + Menu latéral */}
+    {menuOpen && <div className="menu-overlay" onClick={() => setMenuOpen(false)} />}
+    <aside className={`menu-lateral ${menuOpen ? "ouvert" : ""}`}>
+      <div className="menu-header">
+        <h3>Navigation</h3>
+        <button className="bouton-fermer" onClick={() => setMenuOpen(false)}>×</button>
+      </div>
+      <nav className="menu-nav">
+        <button onClick={() => scrollTo("vue-ensemble")}>Vue d’ensemble</button>
+        <button onClick={() => scrollTo("saisie")}>Saisie</button>
+        <button onClick={() => scrollTo("inventaire")}>Inventaire</button>
+        <button onClick={() => scrollTo("ventes")}>Ventes</button>
+        <button onClick={() => scrollTo("sauvegarde")}>Sauvegarde</button>
+      </nav>
+    </aside>
+
     <header className="entete"><div><p className="surtitre">Centre de pilotage · Gestion d’activité</p><h1>Mimouni Car Store</h1><p className="sous-titre">Une vue claire de vos véhicules, pièces et ventes.</p></div><div className="actions-entete"><span className="etat-sauvegarde" role="status">● {sauvegarde}</span><button className="bouton secondaire" type="button" onClick={() => executer(() => exporterSauvegardeJSON(donnees))}>Exporter la sauvegarde</button></div></header>
-    <nav className="navigation" aria-label="Navigation principale"><a href="#vue-ensemble">Vue d’ensemble</a><a href="#saisie">Saisie</a><a href="#inventaire">Inventaire</a><a href="#ventes">Ventes</a></nav>
+
     {erreur && <p className="message-erreur" role="alert">{erreur}</p>}
     <section id="vue-ensemble" className="indicateurs" aria-label="Indicateurs d’activité">
       <article className="carte-indicateur"><span>Capital investi</span><strong>{euro(capital)}</strong><small>{donnees.epaves.length} véhicule(s) acquis</small></article>
@@ -121,7 +148,7 @@ export default function PageAccueil() {
     <section id="ventes" className="panneau section-table"><div className="titre-section"><div><h2>Historique des ventes</h2><p className="aide">{ventesFiltrees.length} vente(s) affichée(s) · coordonnées client exclues des exports</p></div><div className="actions-ligne"><label className="filtre-periode">Période<select value={periode} onChange={(e) => setPeriode(e.target.value)}><option value="toutes">Toutes</option><option value="7">7 derniers jours</option><option value="30">30 derniers jours</option></select></label><button className="bouton secondaire" type="button" onClick={() => executer(() => exporterCSV("ventes.csv", [["Date","Pièce","Client","Prix de vente","Coût estimé","Bénéfice"], ...ventesFiltrees.map((vente) => [vente.dateVente,piecesParId[vente.pieceId]?.nom || "Pièce indisponible",clientsParId[vente.clientId]?.nom || "Client inconnu",vente.prixVente,vente.cout,vente.benefice])]))}>Exporter les ventes CSV</button></div></div>
       {donnees.ventes.length === 0 ? <p className="etat-vide">Aucune vente pour le moment. Les ventes confirmées apparaîtront ici.</p> : ventesFiltrees.length === 0 ? <p className="etat-vide">Aucune vente sur cette période.</p> : <div className="table-defilante"><table><thead><tr><th>Date</th><th>Pièce</th><th>Client</th><th>Vente</th><th>Coût estimé</th><th>Bénéfice</th></tr></thead><tbody>{ventesFiltrees.map((vente) => <tr key={vente.id}><td>{dateLisible(vente.dateVente)}</td><td>{piecesParId[vente.pieceId]?.nom || "Pièce introuvable"}</td><td>{clientsParId[vente.clientId]?.nom || "Client introuvable"}</td><td>{euro(vente.prixVente)}</td><td>{euro(vente.cout)}</td><td>{euro(vente.benefice)}</td></tr>)}</tbody></table></div>}
     </section>
-    <section className="panneau sauvegarde"><div><h2>Restaurer une sauvegarde</h2><p className="aide">Fichier limité à 5 Mo, intégralement validé avant remplacement des données locales.</p></div><label className="bouton secondaire bouton-fichier">Importer un JSON<input type="file" accept="application/json,.json" onChange={importerJSON} /></label></section>
+    <section id="sauvegarde" className="panneau sauvegarde"><div><h2>Restaurer une sauvegarde</h2><p className="aide">Fichier limité à 5 Mo, intégralement validé avant remplacement des données locales.</p></div><label className="bouton secondaire bouton-fichier">Importer un JSON<input type="file" accept="application/json,.json" onChange={importerJSON} /></label></section>
     <footer className="pied-page">Les informations sont conservées dans ce navigateur uniquement. Pour synchroniser plusieurs appareils, une API sécurisée et une base de données seront nécessaires.</footer>
   </main>;
 }
