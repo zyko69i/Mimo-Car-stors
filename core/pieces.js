@@ -12,5 +12,6 @@ export function creerPiece({ nom, epaveId, prixVente = 0, emplacement = "", etat
   const photo = String(photoUrl ?? "").trim();
   if (photo) { let url; try { url = new URL(photo); } catch { throw new Error("Le lien photo est invalide."); } if (!["http:", "https:"].includes(url.protocol)) throw new Error("Le lien photo doit commencer par http:// ou https://."); }
   const piece = { id: globalThis.crypto.randomUUID(), nom: nomPiece, epaveId: origine, prixVente: prix, emplacement: texteLimite(emplacement, "L’emplacement"), etat: texteLimite(etat, "L’état"), photoUrl: photo, seuilCritique: seuil, statut: "en stock", dateAjout: new Date().toISOString() };
+  validerEtat({ epaves: [{ id: origine }], pieces: [piece], ventes: [], clients: [] }, { accepterMeta: false });
   return piece;
 }

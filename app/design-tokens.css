@@ -1,27 +1,5 @@
-:root {
-  color-scheme: dark;
-  --color-bg-primary: #0f1115;
-  --color-bg-surface: #1a1d23;
-  --color-bg-elevated: #22262e;
-  --color-border: #2a2e36;
-  --color-border-subtle: #1f232b;
-  --color-text-primary: #f0f2f5;
-  --color-text-secondary: #8b929e;
-  --color-text-muted: #6b7280;
-  --color-text-inverse: #0f1115;
-  --color-accent: #00d4ff;
-  --color-accent-hover: #33ddff;
-  --color-accent-muted: rgb(0 212 255 / 15%);
-  --color-success: #22c55e;
-  --color-success-muted: rgb(34 197 94 / 15%);
-  --color-warning: #f59e0b;
-  --color-warning-muted: rgb(245 158 11 / 15%);
-  --color-danger: #ef4444;
-  --color-danger-muted: rgb(239 68 68 / 15%);
-  --color-info: #3b82f6;
-  --color-info-muted: rgb(59 130 246 / 15%);
-  --radius-card: 12px;
-  --radius-button: 8px;
-  --radius-badge: 6px;
-  --shadow-card: 0 4px 24px rgb(0 0 0 / 40%);
-}
+/*
+ * Fichier non utilisé : ces variables de thème sombre ne sont importées nulle part.
+ * L'application utilise le thème clair défini dans app/globals.css.
+ * Conservé vide volontairement pour neutraliser le code mort ; ce fichier peut être supprimé.
+ */

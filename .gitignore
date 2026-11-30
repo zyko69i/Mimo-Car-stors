@@ -1,0 +1,30 @@
+# Dépendances
+node_modules/
+
+# Build Next.js
+.next/
+out/
+build/
+dist/
+
+# Environnement et secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Système et éditeurs
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Tests et couverture
+coverage/
+.nyc_output/

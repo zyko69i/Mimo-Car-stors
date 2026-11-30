@@ -12,7 +12,6 @@ Application de gestion des épaves, pièces détachées et ventes, construite av
 ```bash
 git clone https://github.com/zyko69i/Mimo-Car-stors.git
 cd Mimo-Car-stors
-git checkout feature/spare-parts-core
 npm install
 npm run dev
 ```
@@ -26,17 +25,33 @@ npm run build
 npm start
 ```
 
+## Tests
+
+Le noyau métier est couvert par des tests Node.js (`node --test`) :
+
+```bash
+npm test
+```
+
+Ils vérifient notamment : le rejet des champs inattendus et des identifiants dupliqués, l'intégrité des relations (épaves, pièces, clients, ventes), l'impossibilité de revendre une pièce vendue, l'immuabilité de l'état d'entrée, et le refus des liens `javascript:`.
+
 ## Fonctions disponibles
 
-- Enregistrer des épaves avec marque, modèle, année et prix d’achat.
-- Ajouter des pièces et les lier à leur épave d’origine.
-- Consulter le stock, les seuils critiques et l’historique des ventes.
+- Enregistrer des épaves avec marque, modèle, année et prix d'achat.
+- Ajouter des pièces et les lier à leur épave d'origine.
+- Consulter le stock, les seuils critiques et l'historique des ventes.
 - Enregistrer une vente et calculer le coût estimé et le bénéfice brut.
-- Exporter l’inventaire et les ventes en CSV.
+- Exporter l'inventaire et les ventes en CSV (protection contre l'injection de formules).
 - Exporter et restaurer une sauvegarde JSON.
 
-Les données sont actuellement stockées dans le `localStorage` du navigateur. Elles ne sont pas synchronisées entre appareils ou utilisateurs. Exportez régulièrement une sauvegarde JSON. L’import remplace les données enregistrées dans ce navigateur.
+## Limites connues
 
-## Branche de travail
+Les données sont actuellement stockées dans le `localStorage` du navigateur. Elles ne sont pas synchronisées entre appareils ou utilisateurs. Exportez régulièrement une sauvegarde JSON. L'import remplace les données enregistrées dans ce navigateur.
 
-La fonctionnalité est sur `feature/spare-parts-core` et la PR vers `main` est ouverte : <https://github.com/zyko69i/Mimo-Car-stors/pull/1>.
+## Historique
+
+La fonctionnalité initiale a été intégrée sur `main` via la PR [#1](https://github.com/zyko69i/Mimo-Car-stors/pull/1) (branche `feature/spare-parts-core`, fusionnée).
+
+## Licence
+
+Distribué sous licence MIT — voir [LICENSE](./LICENSE).
