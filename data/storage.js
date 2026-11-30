@@ -1,4 +1,4 @@
-import { validerEtat } from "./validation.js";
+import { validerEtat } from "../core/validation.js";
 
 const CLE = "pieces-detachees:v1";
 const ETAT_VIDE = { epaves: [], pieces: [], ventes: [], clients: [] };
