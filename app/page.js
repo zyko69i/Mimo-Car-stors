@@ -1,78 +1,127 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { chargerDonnees, sauvegarderDonnees } from "../data/storage";
+import { validerEtat } from "../core/validation";
 import { creerEpave } from "../core/epaves";
 import { creerPiece } from "../core/pieces";
 import { vendrePiece } from "../ventes/ventes";
 import { exporterCSV, exporterSauvegardeJSON } from "../core/export";
 
-const ETAT_INITIAL = { epaves: [], pieces: [], ventes: [], clients: [] };
-const euro = (montant) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(Number(montant) || 0);
+const VIDE = { epaves: [], pieces: [], ventes: [], clients: [] };
+const EURO = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
+const euro = (value) => EURO.format(Number(value) || 0);
+const dateLisible = (value) => { const d = new Date(value); return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString("fr-FR"); };
 
 export default function PageAccueil() {
-  const [donnees, setDonnees] = useState(ETAT_INITIAL);
+  const [donnees, setDonnees] = useState(VIDE);
   const [pret, setPret] = useState(false);
   const [erreur, setErreur] = useState("");
+  const [chargementErreur, setChargementErreur] = useState(false);
+  const [sauvegarde, setSauvegarde] = useState("Chargement…");
+  const [recherche, setRecherche] = useState("");
+  const [filtreStatut, setFiltreStatut] = useState("tous");
+  const [filtreEpave, setFiltreEpave] = useState("toutes");
+  const [tri, setTri] = useState("recent");
+  const [periode, setPeriode] = useState("toutes");
 
   useEffect(() => {
     let actif = true;
-    chargerDonnees().then((etat) => { if (actif) setDonnees(etat); })
-      .catch((e) => { if (actif) setErreur(e.message || "Le chargement des données a échoué."); })
+    chargerDonnees().then((etat) => { if (actif) { setDonnees(etat); setSauvegarde("Données chargées"); } })
+      .catch((e) => { if (actif) { setErreur(e.message || "Le chargement a échoué."); setChargementErreur(true); setSauvegarde("Chargement impossible"); } })
       .finally(() => { if (actif) setPret(true); });
     return () => { actif = false; };
   }, []);
 
   useEffect(() => {
-    if (!pret) return;
-    sauvegarderDonnees(donnees).catch((e) => setErreur(e.message || "La sauvegarde a échoué."));
-  }, [donnees, pret]);
+    if (!pret || chargementErreur) return;
+    setSauvegarde("Sauvegarde en cours…");
+    const timer = setTimeout(() => sauvegarderDonnees(donnees).then(() => setSauvegarde(`Enregistré à ${new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`)).catch((e) => { setErreur(e.message || "La sauvegarde a échoué."); setSauvegarde("Échec de sauvegarde"); }), 250);
+    return () => clearTimeout(timer);
+  }, [donnees, pret, chargementErreur]);
 
-  function executer(action) { setErreur(""); try { action(); } catch (e) { setErreur(e.message || "Une erreur est survenue."); } }
-
+  function executer(action, succes) {
+    setErreur("");
+    try { action(); if (succes) setSauvegarde(succes); }
+    catch (e) { setErreur(e.message || "Une erreur est survenue."); }
+  }
   function ajouterEpave(e) {
     e.preventDefault(); const form = e.currentTarget; const valeurs = new FormData(form);
-    executer(() => { const epave = creerEpave({ marque: valeurs.get("marque"), modele: valeurs.get("modele"), annee: valeurs.get("annee"), prixAchat: valeurs.get("prixAchat") }); setDonnees((etat) => ({ ...etat, epaves: [...etat.epaves, epave] })); form.reset(); });
+    try { const epave = creerEpave({ marque: valeurs.get("marque"), modele: valeurs.get("modele"), annee: valeurs.get("annee"), prixAchat: valeurs.get("prixAchat") }); setDonnees((etat) => ({ ...etat, epaves: [...etat.epaves, epave] })); form.reset(); setErreur(""); }
+    catch (error) { setErreur(error.message || "Vérifiez les champs saisis."); }
   }
-
   function ajouterPiece(e) {
     e.preventDefault(); const form = e.currentTarget; const valeurs = new FormData(form);
-    executer(() => { const piece = creerPiece({ nom: valeurs.get("nom"), epaveId: valeurs.get("epaveId"), prixVente: valeurs.get("prixVente"), emplacement: valeurs.get("emplacement"), etat: valeurs.get("etat"), photoUrl: valeurs.get("photoUrl"), seuilCritique: valeurs.get("seuilCritique") }); if (!donnees.epaves.some((epave) => epave.id === piece.epaveId)) throw new Error("L’épave sélectionnée est introuvable."); setDonnees((etat) => ({ ...etat, pieces: [...etat.pieces, piece] })); form.reset(); });
+    try { const piece = creerPiece({ nom: valeurs.get("nom"), epaveId: valeurs.get("epaveId"), prixVente: valeurs.get("prixVente"), emplacement: valeurs.get("emplacement"), etat: valeurs.get("etat"), photoUrl: valeurs.get("photoUrl"), seuilCritique: valeurs.get("seuilCritique") }); if (!donnees.epaves.some((epave) => epave.id === piece.epaveId)) throw new Error("L’épave sélectionnée est introuvable."); setDonnees((etat) => ({ ...etat, pieces: [...etat.pieces, piece] })); form.reset(); setErreur(""); }
+    catch (error) { setErreur(error.message || "Vérifiez les champs saisis."); }
   }
-
   function enregistrerVente(e) {
     e.preventDefault(); const form = e.currentTarget; const valeurs = new FormData(form);
-    executer(() => { setDonnees((etat) => vendrePiece(etat, { pieceId: valeurs.get("pieceId"), client: { nom: valeurs.get("clientNom"), email: valeurs.get("clientEmail"), telephone: valeurs.get("clientTelephone") } })); form.reset(); });
+    try { setDonnees((etat) => vendrePiece(etat, { pieceId: valeurs.get("pieceId"), client: { nom: valeurs.get("clientNom"), email: valeurs.get("clientEmail"), telephone: valeurs.get("clientTelephone") } })); form.reset(); setErreur(""); }
+    catch (error) { setErreur(error.message || "La vente n’a pas pu être enregistrée."); }
   }
-
   async function importerJSON(e) {
     const input = e.target; const fichier = input.files?.[0]; if (!fichier) return; setErreur("");
-    try { const sauvegarde = JSON.parse(await fichier.text()); for (const cle of ["epaves", "pieces", "ventes", "clients"]) if (!Array.isArray(sauvegarde?.[cle])) throw new Error(`Fichier invalide : la liste « ${cle} » manque.`); setDonnees({ epaves: sauvegarde.epaves, pieces: sauvegarde.pieces, ventes: sauvegarde.ventes, clients: sauvegarde.clients }); }
-    catch (e) { setErreur(e.message || "Impossible d’importer ce fichier."); } finally { input.value = ""; }
+    try {
+      if (fichier.size > 5 * 1024 * 1024) throw new Error("La sauvegarde dépasse la limite de 5 Mo.");
+      const parsed = JSON.parse(await fichier.text());
+      const valide = validerEtat(parsed);
+      if (!window.confirm(`Cette sauvegarde contient ${valide.epaves.length} épave(s), ${valide.pieces.length} pièce(s) et ${valide.ventes.length} vente(s). Elle remplacera toutes les données de ce navigateur. Continuer ?`)) return;
+      await sauvegarderDonnees(valide); setDonnees(valide); setChargementErreur(false); setErreur(""); setSauvegarde("Sauvegarde restaurée");
+    } catch (error) { setErreur(error.message || "Impossible d’importer cette sauvegarde."); }
+    finally { input.value = ""; }
   }
 
+  const epavesParId = useMemo(() => Object.fromEntries(donnees.epaves.map((x) => [x.id, x])), [donnees.epaves]);
+  const piecesParId = useMemo(() => Object.fromEntries(donnees.pieces.map((x) => [x.id, x])), [donnees.pieces]);
+  const clientsParId = useMemo(() => Object.fromEntries(donnees.clients.map((x) => [x.id, x])), [donnees.clients]);
+  const piecesEnStock = donnees.pieces.filter((x) => x.statut === "en stock");
+  const enAttente = donnees.pieces.filter((x) => x.statut === "réservé").length;
+  const alertesStock = piecesEnStock.filter((piece) => Number(piece.seuilCritique) > 0 && piecesEnStock.filter((x) => x.epaveId === piece.epaveId).length <= Number(piece.seuilCritique));
+  const capital = donnees.epaves.reduce((t, x) => t + Number(x.prixAchat || 0), 0);
+  const ca = donnees.ventes.reduce((t, x) => t + Number(x.prixVente || 0), 0);
+  const benefice = donnees.ventes.reduce((t, x) => t + Number(x.benefice || 0), 0);
+  const marge = ca > 0 ? benefice / ca : 0;
+  const listePieces = donnees.pieces.filter((piece) => {
+    const epave = epavesParId[piece.epaveId] || {};
+    const q = recherche.trim().toLocaleLowerCase("fr-FR");
+    const matches = !q || [piece.nom, piece.emplacement, epave.marque, epave.modele].some((v) => String(v || "").toLocaleLowerCase("fr-FR").includes(q));
+    return matches && (filtreStatut === "tous" || piece.statut === filtreStatut) && (filtreEpave === "toutes" || piece.epaveId === filtreEpave);
+  }).sort((a, b) => tri === "nom" ? a.nom.localeCompare(b.nom, "fr") : tri === "prix" ? b.prixVente - a.prixVente : tri === "ancien" ? a.dateAjout.localeCompare(b.dateAjout) : b.dateAjout.localeCompare(a.dateAjout));
+  const maintenant = new Date();
+  const ventesFiltrees = [...donnees.ventes].filter((vente) => {
+    if (periode === "toutes") return true;
+    const date = new Date(vente.dateVente); if (Number.isNaN(date.getTime())) return false;
+    const limite = new Date(maintenant); limite.setDate(limite.getDate() - (periode === "30" ? 30 : 7)); return date >= limite && date <= maintenant;
+  }).reverse();
+
   if (!pret) return <main className="conteneur"><p>Chargement des données…</p></main>;
-  const capitalInvesti = donnees.epaves.reduce((total, epave) => total + Number(epave.prixAchat || 0), 0);
-  const chiffreAffaires = donnees.ventes.reduce((total, vente) => total + Number(vente.prixVente || 0), 0);
-  const beneficeBrut = donnees.ventes.reduce((total, vente) => total + Number(vente.benefice || 0), 0);
-  const piecesEnStock = donnees.pieces.filter((piece) => piece.statut === "en stock");
-  const epavesParId = Object.fromEntries(donnees.epaves.map((epave) => [epave.id, epave]));
+  if (chargementErreur) return <main className="conteneur"><header className="entete"><div><p className="surtitre">Gestion d’activité</p><h1>Mimouni Car Store</h1><p className="sous-titre">Les données existantes sont conservées tant que l’import d’une sauvegarde valide n’a pas réussi.</p></div></header><p className="message-erreur" role="alert">{erreur}</p><section className="panneau sauvegarde"><div><h2>Restaurer une sauvegarde valide</h2><p className="aide">Les données ne seront remplacées qu’après validation complète et confirmation.</p></div><label className="bouton secondaire bouton-fichier">Choisir un JSON<input type="file" accept="application/json,.json" onChange={importerJSON} /></label></section></main>;
 
   return <main className="conteneur">
-    <header className="entete"><div><p className="surtitre">Gestion d’activité</p><h1>Mimouni Car Store</h1><p className="sous-titre">Suivez vos épaves, votre stock et vos ventes.</p></div><button className="bouton secondaire" type="button" onClick={() => executer(() => exporterSauvegardeJSON(donnees))}>Exporter la sauvegarde JSON</button></header>
+    <header className="entete"><div><p className="surtitre">Centre de pilotage · Gestion d’activité</p><h1>Mimouni Car Store</h1><p className="sous-titre">Une vue claire de vos véhicules, pièces et ventes.</p></div><div className="actions-entete"><span className="etat-sauvegarde" role="status">● {sauvegarde}</span><button className="bouton secondaire" type="button" onClick={() => executer(() => exporterSauvegardeJSON(donnees))}>Exporter la sauvegarde</button></div></header>
+    <nav className="navigation" aria-label="Navigation principale"><a href="#vue-ensemble">Vue d’ensemble</a><a href="#saisie">Saisie</a><a href="#inventaire">Inventaire</a><a href="#ventes">Ventes</a></nav>
     {erreur && <p className="message-erreur" role="alert">{erreur}</p>}
-    <section className="indicateurs" aria-label="Indicateurs financiers"><article className="carte-indicateur"><span>Capital investi</span><strong>{euro(capitalInvesti)}</strong></article><article className="carte-indicateur"><span>Chiffre d’affaires encaissé</span><strong>{euro(chiffreAffaires)}</strong></article><article className="carte-indicateur"><span>Bénéfice brut estimé</span><strong>{euro(beneficeBrut)}</strong></article><article className="carte-indicateur"><span>Pièces en stock</span><strong>{piecesEnStock.length}</strong></article></section>
-    <section className="grille-formulaires">
-      <article className="panneau"><h2>Ajouter une épave</h2><form onSubmit={ajouterEpave} className="formulaire"><label>Marque<input name="marque" required /></label><label>Modèle<input name="modele" required /></label><label>Année<input name="annee" type="number" min="1900" max="2100" /></label><label>Prix d’achat (€)<input name="prixAchat" type="number" min="0" step="0.01" required /></label><button className="bouton principal" type="submit">Enregistrer l’épave</button></form></article>
-      <article className="panneau"><h2>Ajouter une pièce</h2>{donnees.epaves.length === 0 ? <p className="aide">Ajoutez d’abord une épave.</p> : <form onSubmit={ajouterPiece} className="formulaire"><label>Nom de la pièce<input name="nom" required /></label><label>Épave d’origine<select name="epaveId" required defaultValue=""><option value="" disabled>Choisir une épave</option>{donnees.epaves.map((epave) => <option key={epave.id} value={epave.id}>{epave.marque} {epave.modele} ({epave.annee || "année inconnue"})</option>)}</select></label><label>Prix de vente prévu (€)<input name="prixVente" type="number" min="0" step="0.01" defaultValue="0" /></label><label>Emplacement<input name="emplacement" placeholder="Ex. étagère A3" /></label><label>État<input name="etat" placeholder="Ex. bon état" /></label><label>Lien photo<input name="photoUrl" type="url" placeholder="https://" /></label><label>Seuil critique<input name="seuilCritique" type="number" min="0" defaultValue="0" /></label><button className="bouton principal" type="submit">Ajouter au stock</button></form>}</article>
-      <article className="panneau"><h2>Enregistrer une vente</h2>{piecesEnStock.length === 0 ? <p className="aide">Aucune pièce disponible à la vente.</p> : <form onSubmit={enregistrerVente} className="formulaire"><label>Pièce<select name="pieceId" required defaultValue=""><option value="" disabled>Choisir une pièce</option>{piecesEnStock.map((piece) => <option key={piece.id} value={piece.id}>{piece.nom} — {euro(piece.prixVente)}</option>)}</select></label><label>Nom du client<input name="clientNom" required /></label><label>Courriel<input name="clientEmail" type="email" /></label><label>Téléphone<input name="clientTelephone" type="tel" /></label><button className="bouton principal" type="submit">Confirmer la vente</button></form>}</article>
+    <section id="vue-ensemble" className="indicateurs" aria-label="Indicateurs d’activité">
+      <article className="carte-indicateur"><span>Capital investi</span><strong>{euro(capital)}</strong><small>{donnees.epaves.length} véhicule(s) acquis</small></article>
+      <article className="carte-indicateur"><span>Chiffre d’affaires</span><strong>{euro(ca)}</strong><small>{donnees.ventes.length} vente(s) enregistrée(s)</small></article>
+      <article className="carte-indicateur"><span>Bénéfice brut estimé</span><strong>{euro(benefice)}</strong><small>Marge moyenne : {new Intl.NumberFormat("fr-FR", { style: "percent", maximumFractionDigits: 1 }).format(marge)}</small></article>
+      <article className="carte-indicateur"><span>Pièces disponibles</span><strong>{piecesEnStock.length}</strong><small>{enAttente} réservée(s) · {alertesStock.length} alerte(s) stock</small></article>
     </section>
-    <section className="panneau section-table"><div className="titre-section"><div><h2>Inventaire</h2><p className="aide">{donnees.pieces.length} pièce(s) enregistrée(s)</p></div><button className="bouton secondaire" type="button" onClick={() => executer(() => exporterCSV("inventaire.csv", [["Pièce","Marque","Modèle","Année","Statut","Emplacement","Prix prévu"], ...donnees.pieces.map((piece) => { const epave = epavesParId[piece.epaveId] || {}; return [piece.nom,epave.marque,epave.modele,epave.annee,piece.statut,piece.emplacement,piece.prixVente]; })]))}>Exporter le stock CSV</button></div>
-      {donnees.pieces.length === 0 ? <p className="aide">L’inventaire est vide.</p> : <div className="table-defilante"><table><thead><tr><th>Pièce</th><th>Véhicule d’origine</th><th>Emplacement</th><th>Prix prévu</th><th>Statut</th></tr></thead><tbody>{donnees.pieces.map((piece) => { const epave = epavesParId[piece.epaveId]; const statut = String(piece.statut || "en stock"); const alerte = statut === "en stock" && Number(piece.seuilCritique) > 0 && piecesEnStock.filter((p) => p.epaveId === piece.epaveId).length <= Number(piece.seuilCritique); return <tr key={piece.id}><td>{piece.nom}{alerte && <span className="badge"> Seuil critique</span>}</td><td>{epave ? `${epave.marque} ${epave.modele} ${epave.annee || ""}` : "Épave introuvable"}</td><td>{piece.emplacement || "—"}</td><td>{euro(piece.prixVente)}</td><td><span className={`badge statut-${statut.replaceAll(" ", "-")}`}>{statut}</span></td></tr>; })}</tbody></table></div>}
+    {alertesStock.length > 0 && <aside className="alerte-stock" aria-live="polite"><strong>À surveiller :</strong> {alertesStock.length} pièce(s) sous le seuil critique configuré.</aside>}
+    <section id="saisie" className="grille-formulaires">
+      <article className="panneau"><h2>Ajouter une épave</h2><form onSubmit={ajouterEpave} className="formulaire"><label>Marque<input name="marque" maxLength="80" required /></label><label>Modèle<input name="modele" maxLength="100" required /></label><label>Année<input name="annee" type="number" min="1900" max="2100" /></label><label>Prix d’achat (€)<input name="prixAchat" type="number" min="0" max="1000000000" step="0.01" required /></label><button className="bouton principal" type="submit">Enregistrer l’épave</button></form></article>
+      <article className="panneau"><h2>Ajouter une pièce</h2>{donnees.epaves.length === 0 ? <p className="aide">Ajoutez d’abord une épave pour rattacher une pièce.</p> : <form onSubmit={ajouterPiece} className="formulaire"><label>Nom de la pièce<input name="nom" maxLength="120" required /></label><label>Épave d’origine<select name="epaveId" required defaultValue=""><option value="" disabled>Choisir une épave</option>{donnees.epaves.map((epave) => <option key={epave.id} value={epave.id}>{epave.marque} {epave.modele} ({epave.annee || "année inconnue"})</option>)}</select></label><label>Prix prévu (€)<input name="prixVente" type="number" min="0" max="1000000000" step="0.01" defaultValue="0" /></label><label>Emplacement<input name="emplacement" maxLength="120" placeholder="Ex. étagère A3" /></label><label>État<input name="etat" maxLength="120" placeholder="Ex. bon état" /></label><label>Lien photo<input name="photoUrl" type="url" maxLength="2048" placeholder="https://" /></label><label>Seuil critique<input name="seuilCritique" type="number" min="0" max="1000000" defaultValue="0" /></label><button className="bouton principal" type="submit">Ajouter au stock</button></form>}</article>
+      <article className="panneau"><h2>Enregistrer une vente</h2>{piecesEnStock.length === 0 ? <p className="aide">Aucune pièce n’est actuellement disponible.</p> : <form onSubmit={enregistrerVente} className="formulaire"><label>Pièce<select name="pieceId" required defaultValue=""><option value="" disabled>Choisir une pièce</option>{piecesEnStock.map((piece) => <option key={piece.id} value={piece.id}>{piece.nom} — {euro(piece.prixVente)}</option>)}</select></label><label>Nom du client<input name="clientNom" maxLength="120" required /></label><label>Courriel<input name="clientEmail" type="email" maxLength="254" /></label><label>Téléphone<input name="clientTelephone" type="tel" maxLength="40" /></label><button className="bouton principal" type="submit">Confirmer la vente</button></form>}</article>
     </section>
-    <section className="panneau section-table"><div className="titre-section"><div><h2>Historique des ventes</h2><p className="aide">{donnees.ventes.length} vente(s) enregistrée(s)</p></div><button className="bouton secondaire" type="button" onClick={() => executer(() => { const pieces = Object.fromEntries(donnees.pieces.map((piece) => [piece.id,piece])); const clients = Object.fromEntries(donnees.clients.map((client) => [client.id,client])); exporterCSV("ventes.csv", [["Date","Pièce","Client","Prix de vente","Coût estimé","Bénéfice"], ...donnees.ventes.map((vente) => [vente.dateVente,pieces[vente.pieceId]?.nom || "Pièce introuvable",clients[vente.clientId]?.nom || "Client introuvable",vente.prixVente,vente.cout,vente.benefice])]); })}>Exporter les ventes CSV</button></div>
-      {donnees.ventes.length === 0 ? <p className="aide">Aucune vente enregistrée.</p> : <div className="table-defilante"><table><thead><tr><th>Date</th><th>Pièce</th><th>Client</th><th>Vente</th><th>Coût estimé</th><th>Bénéfice</th></tr></thead><tbody>{[...donnees.ventes].reverse().map((vente) => { const piece = donnees.pieces.find((p) => p.id === vente.pieceId); const client = donnees.clients.find((c) => c.id === vente.clientId); return <tr key={vente.id}><td>{new Date(vente.dateVente).toLocaleDateString("fr-FR")}</td><td>{piece?.nom || "Pièce introuvable"}</td><td>{client?.nom || "Client introuvable"}</td><td>{euro(vente.prixVente)}</td><td>{euro(vente.cout)}</td><td>{euro(vente.benefice)}</td></tr>; })}</tbody></table></div>}
+    <section id="inventaire" className="panneau section-table"><div className="titre-section"><div><h2>Inventaire</h2><p className="aide">{listePieces.length} résultat(s) sur {donnees.pieces.length} pièce(s)</p></div><button className="bouton secondaire" type="button" onClick={() => executer(() => exporterCSV("inventaire.csv", [["Pièce","Marque","Modèle","Année","Statut","Emplacement","Prix prévu"], ...listePieces.map((piece) => { const epave = epavesParId[piece.epaveId] || {}; return [piece.nom,epave.marque,epave.modele,epave.annee,piece.statut,piece.emplacement,piece.prixVente]; })]))}>Exporter la vue en CSV</button></div>
+      <div className="filtres"><label>Rechercher<input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Pièce, véhicule, emplacement…" /></label><label>Statut<select value={filtreStatut} onChange={(e) => setFiltreStatut(e.target.value)}><option value="tous">Tous</option><option value="en stock">En stock</option><option value="réservé">Réservé</option><option value="vendu">Vendu</option></select></label><label>Véhicule<select value={filtreEpave} onChange={(e) => setFiltreEpave(e.target.value)}><option value="toutes">Tous les véhicules</option>{donnees.epaves.map((x) => <option key={x.id} value={x.id}>{x.marque} {x.modele}</option>)}</select></label><label>Trier par<select value={tri} onChange={(e) => setTri(e.target.value)}><option value="recent">Ajout récent</option><option value="ancien">Ajout ancien</option><option value="nom">Nom</option><option value="prix">Prix décroissant</option></select></label></div>
+      {donnees.pieces.length === 0 ? <div className="etat-vide"><strong>Votre inventaire est prêt à commencer.</strong><p>Ajoutez une épave puis créez sa première pièce.</p></div> : listePieces.length === 0 ? <p className="etat-vide">Aucune pièce ne correspond à ces filtres. Modifiez votre recherche ou réinitialisez les filtres.</p> : <div className="table-defilante"><table><thead><tr><th>Pièce</th><th>Véhicule d’origine</th><th>Emplacement</th><th>Prix prévu</th><th>Statut</th></tr></thead><tbody>{listePieces.map((piece) => { const epave = epavesParId[piece.epaveId]; const alert = alertesStock.some((x) => x.id === piece.id); return <tr key={piece.id}><td>{piece.nom}{alert && <span className="badge badge-alerte">Seuil critique</span>}</td><td>{epave ? `${epave.marque} ${epave.modele} ${epave.annee || ""}` : "Épave introuvable"}</td><td>{piece.emplacement || "—"}</td><td>{euro(piece.prixVente)}</td><td><span className={`badge statut-${piece.statut.replaceAll(" ", "-")}`}>{piece.statut}</span></td></tr>; })}</tbody></table></div>}
     </section>
-    <section className="panneau sauvegarde"><div><h2>Restaurer une sauvegarde</h2><p className="aide">L’import remplace les données actuellement stockées dans ce navigateur.</p></div><label className="bouton secondaire bouton-fichier">Importer un fichier JSON<input type="file" accept="application/json,.json" onChange={importerJSON} /></label></section>
+    <section id="ventes" className="panneau section-table"><div className="titre-section"><div><h2>Historique des ventes</h2><p className="aide">{ventesFiltrees.length} vente(s) affichée(s) · coordonnées client exclues des exports</p></div><div className="actions-ligne"><label className="filtre-periode">Période<select value={periode} onChange={(e) => setPeriode(e.target.value)}><option value="toutes">Toutes</option><option value="7">7 derniers jours</option><option value="30">30 derniers jours</option></select></label><button className="bouton secondaire" type="button" onClick={() => executer(() => exporterCSV("ventes.csv", [["Date","Pièce","Client","Prix de vente","Coût estimé","Bénéfice"], ...ventesFiltrees.map((vente) => [vente.dateVente,piecesParId[vente.pieceId]?.nom || "Pièce indisponible",clientsParId[vente.clientId]?.nom || "Client inconnu",vente.prixVente,vente.cout,vente.benefice])]))}>Exporter les ventes CSV</button></div></div>
+      {donnees.ventes.length === 0 ? <p className="etat-vide">Aucune vente pour le moment. Les ventes confirmées apparaîtront ici.</p> : ventesFiltrees.length === 0 ? <p className="etat-vide">Aucune vente sur cette période.</p> : <div className="table-defilante"><table><thead><tr><th>Date</th><th>Pièce</th><th>Client</th><th>Vente</th><th>Coût estimé</th><th>Bénéfice</th></tr></thead><tbody>{ventesFiltrees.map((vente) => <tr key={vente.id}><td>{dateLisible(vente.dateVente)}</td><td>{piecesParId[vente.pieceId]?.nom || "Pièce introuvable"}</td><td>{clientsParId[vente.clientId]?.nom || "Client introuvable"}</td><td>{euro(vente.prixVente)}</td><td>{euro(vente.cout)}</td><td>{euro(vente.benefice)}</td></tr>)}</tbody></table></div>}
+    </section>
+    <section className="panneau sauvegarde"><div><h2>Restaurer une sauvegarde</h2><p className="aide">Fichier limité à 5 Mo, intégralement validé avant remplacement des données locales.</p></div><label className="bouton secondaire bouton-fichier">Importer un JSON<input type="file" accept="application/json,.json" onChange={importerJSON} /></label></section>
+    <footer className="pied-page">Les informations sont conservées dans ce navigateur uniquement. Pour synchroniser plusieurs appareils, une API sécurisée et une base de données seront nécessaires.</footer>
   </main>;
 }
