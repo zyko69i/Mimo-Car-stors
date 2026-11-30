@@ -17,9 +17,11 @@ const text = (value, label, { required = true, max = 200 } = {}) => {
 };
 const date = (value, label) => {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T/.test(value) || !Number.isFinite(Date.parse(value))) fail(`${label} est invalide.`);
+  const parsed = new Date(value);
+  if (parsed.toISOString() !== value) fail(`${label} doit être une date ISO valide.`);
 };
-const money = (value, label) => {
-  if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 1_000_000_000 || Math.round(value * 100) !== value * 100) fail(`${label} doit être un montant valide (maximum 1 milliard €, deux décimales).`);
+const amount = (value, label, { signed = false, precision = true } = {}) => {
+  if (typeof value !== "number" || !Number.isFinite(value) || (!signed && value < 0) || Math.abs(value) > 1_000_000_000 || (precision && Math.abs(Math.round(value * 100) - value * 100) > 1e-8)) fail(`${label} doit être un montant valide${signed ? "" : ", positif ou nul"} (maximum 1 milliard €, deux décimales).`);
 };
 function assertShape(item, type, index) {
   object(item, `${type}[${index}]`);
@@ -30,13 +32,13 @@ function assertShape(item, type, index) {
   if (type === "epaves") {
     text(item.marque, "Marque", { max: 80 }); text(item.modele, "Modèle", { max: 100 });
     if (item.annee !== null && (!Number.isInteger(item.annee) || item.annee < 1900 || item.annee > 2100)) fail("Année d’épave invalide.");
-    money(item.prixAchat, "Prix d’achat"); date(item.dateAchat, "Date d’achat");
+    amount(item.prixAchat, "Prix d’achat"); date(item.dateAchat, "Date d’achat");
   } else if (type === "pieces") {
     text(item.nom, "Nom de pièce", { max: 120 }); text(item.epaveId, "Référence d’épave", { max: 100 });
     for (const key of ["emplacement", "etat"]) text(item[key], key, { required: false, max: 120 });
     text(item.photoUrl, "Lien photo", { required: false, max: 2048 });
-    if (item.photoUrl) { let url; try { url = new URL(item.photoUrl); } catch { fail("Lien photo invalide."); } if (!['http:', 'https:'].includes(url.protocol)) fail("Le lien photo doit utiliser HTTP ou HTTPS."); }
-    money(item.prixVente, "Prix de vente");
+    if (item.photoUrl) { let url; try { url = new URL(item.photoUrl); } catch { fail("Lien photo invalide."); } if (!["http:", "https:"].includes(url.protocol)) fail("Le lien photo doit utiliser HTTP ou HTTPS."); }
+    amount(item.prixVente, "Prix de vente");
     if (!Number.isInteger(item.seuilCritique) || item.seuilCritique < 0 || item.seuilCritique > 1_000_000) fail("Seuil critique invalide.");
     if (!["en stock", "réservé", "vendu"].includes(item.statut)) fail("Statut de pièce invalide."); date(item.dateAjout, "Date d’ajout");
     if (item.dateVente !== undefined) date(item.dateVente, "Date de vente");
@@ -46,8 +48,9 @@ function assertShape(item, type, index) {
     text(item.telephone, "Téléphone", { required: false, max: 40 }); date(item.dateCreation, "Date de création client");
   } else {
     text(item.pieceId, "Référence de pièce", { max: 100 }); text(item.clientId, "Référence client", { max: 100 }); date(item.dateVente, "Date de vente");
-    for (const key of ["prixVente", "cout", "benefice"]) money(item[key], key);
-    if (Math.round((item.prixVente - item.cout) * 100) / 100 !== item.benefice) fail("Le bénéfice enregistré ne correspond pas au prix de vente et au coût.");
+    amount(item.prixVente, "Prix de vente"); amount(item.cout, "Coût", { precision: false }); amount(item.benefice, "Bénéfice", { signed: true, precision: false });
+    // Legacy sales stored unrounded cost/profit values; compare at cent precision to remain compatible.
+    if (Math.round((item.prixVente - item.cout) * 100) !== Math.round(item.benefice * 100)) fail("Le bénéfice enregistré ne correspond pas au prix de vente et au coût.");
   }
 }
 
