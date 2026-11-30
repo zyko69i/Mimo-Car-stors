@@ -1,24 +1,24 @@
+import { validerEtat } from "./validation.js";
+
 const CLE = "pieces-detachees:v1";
 const ETAT_VIDE = { epaves: [], pieces: [], ventes: [], clients: [] };
-
-function normaliser(donnees) {
-  if (!donnees || typeof donnees !== "object" || Array.isArray(donnees)) return { ...ETAT_VIDE };
-  return Object.fromEntries(Object.keys(ETAT_VIDE).map((cle) => [cle, Array.isArray(donnees[cle]) ? donnees[cle] : []]));
-}
 
 export async function chargerDonnees() {
   if (typeof window === "undefined") return { ...ETAT_VIDE };
   try {
     const texte = window.localStorage.getItem(CLE);
-    return texte ? normaliser(JSON.parse(texte)) : { ...ETAT_VIDE };
-  } catch {
-    throw new Error("Les données locales sont illisibles. Essayez de restaurer une sauvegarde JSON.");
+    if (!texte) return { ...ETAT_VIDE };
+    const donnees = JSON.parse(texte);
+    return validerEtat(donnees, { accepterMeta: false });
+  } catch (error) {
+    if (error instanceof SyntaxError) throw new Error("Les données locales sont illisibles. Exportez ou restaurez une sauvegarde JSON valide.");
+    throw new Error(error?.message || "Les données locales ne respectent pas les règles métier.");
   }
 }
 
 export async function sauvegarderDonnees(donnees) {
   if (typeof window === "undefined") return;
-  const validees = normaliser(donnees);
+  const validees = validerEtat(donnees, { accepterMeta: false });
   try {
     window.localStorage.setItem(CLE, JSON.stringify(validees));
   } catch {
@@ -26,4 +26,4 @@ export async function sauvegarderDonnees(donnees) {
   }
 }
 
-export { CLE as CLE_STOCKAGE };
+export { CLE as CLE_STOCKAGE, ETAT_VIDE };
