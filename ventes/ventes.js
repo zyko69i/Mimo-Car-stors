@@ -1,5 +1,3 @@
-import { randomUUID } from "node:crypto";
-
 export function vendrePiece(etat, { pieceId, client = {} }) {
   const pieces = Array.isArray(etat?.pieces) ? etat.pieces : [];
   const epaves = Array.isArray(etat?.epaves) ? etat.epaves : [];
