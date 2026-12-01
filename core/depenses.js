@@ -10,7 +10,7 @@ export const CATEGORIES_DEPENSES = [
 
 export function creerDepense({ date, categorie, montant, description, fournisseur = "", epaveId = "" }) {
   const jour = String(date ?? "").trim();
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(jour) || Number.isNaN(Date.parse(jour + "T12:00:00.000Z"))) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(jour) || Number.isNaN(Date.parse(jour + "T12:00:00.000Z"))) {
     throw new Error("Choisissez une date de dépense valide.");
   }
   const valeur = Number(montant);
