@@ -3,7 +3,7 @@ const ROOT_KEYS = new Set([...LISTS, "version", "exporteLe"]);
 const SCHEMAS = {
   epaves: { required: ["id", "marque", "modele", "annee", "prixAchat", "dateAchat"], allowed: ["id", "marque", "modele", "annee", "prixAchat", "dateAchat"] },
   pieces: { required: ["id", "nom", "epaveId", "prixVente", "emplacement", "etat", "photoUrl", "seuilCritique", "statut", "dateAjout"], allowed: ["id", "nom", "epaveId", "prixVente", "emplacement", "etat", "photoUrl", "seuilCritique", "statut", "dateAjout", "dateVente"] },
-  ventes: { required: ["id", "pieceId", "clientId", "dateVente", "prixVente", "cout", "benefice"], allowed: ["id", "pieceId", "clientId", "dateVente", "prixVente", "cout", "benefice"] },
+  ventes: { required: ["id", "pieceId", "clientId", "dateVente", "prixVente", "cout", "benefice"], allowed: ["id", "pieceId", "clientId", "clientNom", "dateVente", "prixVente", "cout", "benefice"] },
   clients: { required: ["id", "nom", "email", "telephone", "dateCreation"], allowed: ["id", "nom", "email", "telephone", "dateCreation"] },
 };
 const fail = (message) => { throw new Error(message); };
@@ -47,7 +47,7 @@ function assertShape(item, type, index) {
     if (item.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(item.email)) fail("Courriel client invalide.");
     text(item.telephone, "Téléphone", { required: false, max: 40 }); date(item.dateCreation, "Date de création client");
   } else {
-    text(item.pieceId, "Référence de pièce", { max: 100 }); text(item.clientId, "Référence client", { max: 100 }); date(item.dateVente, "Date de vente");
+    text(item.pieceId, "Référence de pièce", { max: 100 }); text(item.clientId, "Référence client", { max: 100 }); if (item.clientNom !== undefined) text(item.clientNom, "Nom client de la vente", { max: 120 }); date(item.dateVente, "Date de vente");
     amount(item.prixVente, "Prix de vente"); amount(item.cout, "Coût", { precision: false }); amount(item.benefice, "Bénéfice", { signed: true, precision: false });
     // Legacy sales stored unrounded cost/profit values; compare at cent precision to remain compatible.
     if (Math.round((item.prixVente - item.cout) * 100) !== Math.round(item.benefice * 100)) fail("Le bénéfice enregistré ne correspond pas au prix de vente et au coût.");
