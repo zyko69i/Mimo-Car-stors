@@ -4,7 +4,7 @@ import { validerEtat } from "../core/validation.js";
 import { creerEpave } from "../core/epaves.js";
 import { creerPiece } from "../core/pieces.js";
 import { vendrePiece } from "../ventes/ventes.js";
-import { chargerDonnees, sauvegarderDonnees } from "../data/storage.js";
+import { chargerDonnees, sauvegarderDonnees, estimerTailleStockage, SEUIL_AVERTISSEMENT_OCTETS } from "../data/storage.js";
 
 const ISO = "2026-11-30T12:00:00.000Z";
 const fixture = () => ({
@@ -23,6 +23,25 @@ describe("persistance locale", () => {
     const etat = fixture();
     await sauvegarderDonnees(etat);
     assert.deepEqual(await chargerDonnees(), etat);
+    delete global.window;
+  });
+
+  it("estime la taille locale en UTF-16 et expose un seuil de vigilance", () => {
+    const taille = estimerTailleStockage(fixture());
+    assert.equal(taille, JSON.stringify(fixture()).length * 2);
+    assert.equal(SEUIL_AVERTISSEMENT_OCTETS, 4 * 1024 * 1024);
+  });
+
+  it("signale un quota dépassé sans effacer les données existantes", async () => {
+    const error = new Error("quota");
+    error.name = "QuotaExceededError";
+    const store = new Map([["pieces-detachees:v1", "ancien état conservé"]]);
+    global.window = { localStorage: {
+      getItem: (key) => store.get(key) ?? null,
+      setItem: () => { throw error; },
+    } };
+    await assert.rejects(() => sauvegarderDonnees(fixture()), /Exportez immédiatement une sauvegarde JSON/);
+    assert.equal(store.get("pieces-detachees:v1"), "ancien état conservé");
     delete global.window;
   });
 
