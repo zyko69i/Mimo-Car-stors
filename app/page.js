@@ -27,6 +27,13 @@ export default function PageAccueil() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
+    if (!menuOpen) return;
+    const fermerAvecEchap = (event) => { if (event.key === "Escape") setMenuOpen(false); };
+    window.addEventListener("keydown", fermerAvecEchap);
+    return () => window.removeEventListener("keydown", fermerAvecEchap);
+  }, [menuOpen]);
+
+  useEffect(() => {
     let actif = true;
     chargerDonnees().then((etat) => { if (actif) { setDonnees(etat); setSauvegarde("Données chargées"); } })
       .catch((e) => { if (actif) { setErreur(e.message || "Le chargement a échoué."); setChargementErreur(true); setSauvegarde("Chargement impossible"); } })
@@ -106,16 +113,16 @@ export default function PageAccueil() {
 
   return <main className="conteneur">
     {/* Bouton hamburger flottant */}
-    <button className="fab-hamburger" onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu">
+    <button className="fab-hamburger" onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu" aria-expanded={menuOpen} aria-controls="menu-navigation">
       <span /><span /><span />
     </button>
 
     {/* Overlay + Menu latéral */}
     {menuOpen && <div className="menu-overlay" onClick={() => setMenuOpen(false)} />}
-    <aside className={`menu-lateral ${menuOpen ? "ouvert" : ""}`}>
+    <aside id="menu-navigation" className={`menu-lateral ${menuOpen ? "ouvert" : ""}`} aria-hidden={!menuOpen}>
       <div className="menu-header">
         <h3>Navigation</h3>
-        <button className="bouton-fermer" onClick={() => setMenuOpen(false)}>×</button>
+        <button className="bouton-fermer" onClick={() => setMenuOpen(false)} aria-label="Fermer le menu">×</button>
       </div>
       <nav className="menu-nav">
         <button onClick={() => scrollTo("vue-ensemble")}>Vue d’ensemble</button>
@@ -142,7 +149,7 @@ export default function PageAccueil() {
       <article className="panneau"><h2>Enregistrer une vente</h2>{piecesEnStock.length === 0 ? <p className="aide">Aucune pièce n’est actuellement disponible.</p> : <form onSubmit={enregistrerVente} className="formulaire"><label>Pièce<select name="pieceId" required defaultValue=""><option value="" disabled>Choisir une pièce</option>{piecesEnStock.map((piece) => <option key={piece.id} value={piece.id}>{piece.nom} — {euro(piece.prixVente)}</option>)}</select></label><label>Nom du client<input name="clientNom" maxLength="120" required /></label><label>Courriel<input name="clientEmail" type="email" maxLength="254" /></label><label>Téléphone<input name="clientTelephone" type="tel" maxLength="40" /></label><button className="bouton principal" type="submit">Confirmer la vente</button></form>}</article>
     </section>
     <section id="inventaire" className="panneau section-table"><div className="titre-section"><div><h2>Inventaire</h2><p className="aide">{listePieces.length} résultat(s) sur {donnees.pieces.length} pièce(s)</p></div><button className="bouton secondaire" type="button" onClick={() => executer(() => exporterCSV("inventaire.csv", [["Pièce","Marque","Modèle","Année","Statut","Emplacement","Prix prévu"], ...listePieces.map((piece) => { const epave = epavesParId[piece.epaveId] || {}; return [piece.nom,epave.marque,epave.modele,epave.annee,piece.statut,piece.emplacement,piece.prixVente]; })]))}>Exporter la vue en CSV</button></div>
-      <div className="filtres"><label>Rechercher<input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Pièce, véhicule, emplacement…" /></label><label>Statut<select value={filtreStatut} onChange={(e) => setFiltreStatut(e.target.value)}><option value="tous">Tous</option><option value="en stock">En stock</option><option value="réservé">Réservé</option><option value="vendu">Vendu</option></select></label><label>Véhicule<select value={filtreEpave} onChange={(e) => setFiltreEpave(e.target.value)}><option value="toutes">Tous les véhicules</option>{donnees.epaves.map((x) => <option key={x.id} value={x.id}>{x.marque} {x.modele}</option>)}</select></label><label>Trier par<select value={tri} onChange={(e) => setTri(e.target.value)}><option value="recent">Ajout récent</option><option value="ancien">Ajout ancien</option><option value="nom">Nom</option><option value="prix">Prix décroissant</option></select></label></div>
+      <div className="filtres"><label>Rechercher<input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Pièce, véhicule, emplacement…" /></label><label>Statut<select value={filtreStatut} onChange={(e) => setFiltreStatut(e.target.value)}><option value="tous">Tous</option><option value="en stock">En stock</option><option value="réservé">Réservé</option><option value="vendu">Vendu</option></select></label><label>Véhicule<select value={filtreEpave} onChange={(e) => setFiltreEpave(e.target.value)}><option value="toutes">Tous les véhicules</option>{donnees.epaves.map((x) => <option key={x.id} value={x.id}>{x.marque} {x.modele}</option>)}</select></label><label>Trier par<select value={tri} onChange={(e) => setTri(e.target.value)}><option value="recent">Ajout récent</option><option value="ancien">Ajout ancien</option><option value="nom">Nom</option><option value="prix">Prix décroissant</option></select></label><button className="bouton secondaire bouton-reinitialiser" type="button" onClick={() => { setRecherche(""); setFiltreStatut("tous"); setFiltreEpave("toutes"); setTri("recent"); }}>Réinitialiser</button></div>
       {donnees.pieces.length === 0 ? <div className="etat-vide"><strong>Votre inventaire est prêt à commencer.</strong><p>Ajoutez une épave puis créez sa première pièce.</p></div> : listePieces.length === 0 ? <p className="etat-vide">Aucune pièce ne correspond à ces filtres. Modifiez votre recherche ou réinitialisez les filtres.</p> : <div className="table-defilante"><table><thead><tr><th>Pièce</th><th>Véhicule d’origine</th><th>Emplacement</th><th>Prix prévu</th><th>Statut</th></tr></thead><tbody>{listePieces.map((piece) => { const epave = epavesParId[piece.epaveId]; const alert = alertesStock.some((x) => x.id === piece.id); return <tr key={piece.id}><td>{piece.nom}{alert && <span className="badge badge-alerte">Seuil critique</span>}</td><td>{epave ? `${epave.marque} ${epave.modele} ${epave.annee || ""}` : "Épave introuvable"}</td><td>{piece.emplacement || "—"}</td><td>{euro(piece.prixVente)}</td><td><span className={`badge statut-${piece.statut.replaceAll(" ", "-")}`}>{piece.statut}</span></td></tr>; })}</tbody></table></div>}
     </section>
     <section id="ventes" className="panneau section-table"><div className="titre-section"><div><h2>Historique des ventes</h2><p className="aide">{ventesFiltrees.length} vente(s) affichée(s) · coordonnées client exclues des exports</p></div><div className="actions-ligne"><label className="filtre-periode">Période<select value={periode} onChange={(e) => setPeriode(e.target.value)}><option value="toutes">Toutes</option><option value="7">7 derniers jours</option><option value="30">30 derniers jours</option></select></label><button className="bouton secondaire" type="button" onClick={() => executer(() => exporterCSV("ventes.csv", [["Date","Pièce","Client","Prix de vente","Coût estimé","Bénéfice"], ...ventesFiltrees.map((vente) => [vente.dateVente,piecesParId[vente.pieceId]?.nom || "Pièce indisponible",clientsParId[vente.clientId]?.nom || "Client inconnu",vente.prixVente,vente.cout,vente.benefice])]))}>Exporter les ventes CSV</button></div></div>
