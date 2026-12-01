@@ -18,7 +18,7 @@ export function vendrePiece(etat, { pieceId, client = {} } = {}) {
   const clientsParTelephone = telephoneNormalise ? etat.clients.filter((element) => normaliserTelephone(element.telephone) === telephoneNormalise) : [];
   const correspondances = new Map([...clientsParEmail, ...clientsParTelephone].map((element) => [element.id, element]));
   if (correspondances.size > 1) throw new Error("Les coordonnées saisies correspondent à plusieurs clients existants. Vérifiez le courriel et le téléphone avant d’enregistrer la vente.");
-  const clientExistant = correspondances.values().next().value;
+  let clientExistant = correspondances.values().next().value;
   const clients = [...etat.clients];
   if (!clientExistant) { clientExistant = { id: globalThis.crypto.randomUUID(), nom: nomClient, email, telephone, dateCreation: new Date().toISOString() }; clients.push(clientExistant); }
   else { clientExistant = { ...clientExistant, nom: nomClient, email: email || clientExistant.email, telephone: telephone || clientExistant.telephone }; clients[clients.findIndex((element) => element.id === clientExistant.id)] = clientExistant; }
