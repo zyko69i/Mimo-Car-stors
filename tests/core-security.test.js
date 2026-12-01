@@ -7,12 +7,13 @@ import { vendrePiece } from "../ventes/ventes.js";
 import { chargerDonnees, sauvegarderDonnees, estimerTailleStockage, SEUIL_AVERTISSEMENT_OCTETS } from "../data/storage.js";
 import { genererPDF } from "../core/export.js";
 import { calculerIndicateursFinanciers } from "../core/finance.js";
+import { creerDepense } from "../core/depenses.js";
 
 const ISO = "2026-11-30T12:00:00.000Z";
 const fixture = () => ({
   epaves: [{ id: "e1", marque: "Toyota", modele: "Yaris", annee: 2019, prixAchat: 1000, dateAchat: ISO }],
   pieces: [{ id: "p1", nom: "Alternateur", epaveId: "e1", prixVente: 100, emplacement: "A1", etat: "bon", photoUrl: "", seuilCritique: 0, statut: "en stock", dateAjout: ISO }],
-  ventes: [], clients: [],
+  ventes: [], clients: [], depenses: [],
 });
 
 describe("persistance locale", () => {
@@ -61,13 +62,28 @@ describe("persistance locale", () => {
 
 describe("noyau sécurisé", () => {
   it("accepte un état valide et vide", () => {
-    assert.deepEqual(validerEtat({ epaves: [], pieces: [], ventes: [], clients: [] }), { epaves: [], pieces: [], ventes: [], clients: [] });
+    assert.deepEqual(validerEtat({ epaves: [], pieces: [], ventes: [], clients: [] }), { epaves: [], pieces: [], ventes: [], clients: [], depenses: [] });
     assert.equal(validerEtat(fixture()).pieces.length, 1);
   });
   it("rejette les champs inattendus, listes absentes et versions inconnues", () => {
     assert.throws(() => validerEtat({ ...fixture(), admin: true }), /inattendu/);
     assert.throws(() => validerEtat({ epaves: [], pieces: [], ventes: [] }), /clients/);
     assert.throws(() => validerEtat({ ...fixture(), version: 2 }), /Version/);
+  });
+  it("accepte les anciennes sauvegardes sans journal de dépenses et les normalise sans perte", () => {
+    const ancien = { epaves: [], pieces: [], ventes: [], clients: [] };
+    assert.deepEqual(validerEtat(ancien).depenses, []);
+    assert.deepEqual(ancien, { epaves: [], pieces: [], ventes: [], clients: [] });
+  });
+  it("crée et valide une dépense avec une catégorie, un montant et une date", () => {
+    const depense = creerDepense({ date: "2026-12-01", categorie: "Remorquage", montant: "145.50", description: "Transport du véhicule", fournisseur: "Garage Martin", epaveId: "e1" });
+    assert.equal(depense.montant, 145.5);
+    assert.equal(depense.date, "2026-12-01T12:00:00.000Z");
+    const etat = fixture();
+    etat.depenses.push(depense);
+    assert.equal(validerEtat(etat).depenses.length, 1);
+    assert.throws(() => creerDepense({ date: "2026-12-01", categorie: "Autre", montant: "12", description: "Frais" }), /catégorie/i);
+    assert.throws(() => creerDepense({ date: "2026-12-01", categorie: "Transport", montant: "0", description: "Frais" }), /montant/i);
   });
   it("rejette les clients dupliqués par courriel ou téléphone normalisé", () => {
     const duplicateEmail = fixture();
@@ -212,6 +228,22 @@ describe("tableau de bord financier", () => {
     assert.equal(resultat.performancesVehicules[0].nom, "Renault Clio");
     assert.equal(resultat.performancesCategories[0].nom, "Électricité");
     assert.deepEqual(donnees, avant, "le calcul financier ne doit pas modifier les données métier");
+  });
+
+  it("déduit les dépenses du bénéfice brut pour calculer le résultat net", () => {
+    const donnees = {
+      epaves: [], pieces: [], ventes: [{ id: "v1", pieceId: "p1", dateVente: ISO, prixVente: 300, cout: 200, benefice: 100 }],
+      clients: [],
+      depenses: [
+        { id: "d1", date: ISO, categorie: "Transport", montant: 25, description: "Convoyage", fournisseur: "", epaveId: "" },
+        { id: "d2", date: ISO, categorie: "Remorquage", montant: 15.5, description: "Dépannage", fournisseur: "", epaveId: "" },
+      ],
+    };
+    const resultat = calculerIndicateursFinanciers(donnees, 6, new Date("2026-12-01T12:00:00.000Z"));
+    assert.equal(resultat.totalDepenses, 40.5);
+    assert.equal(resultat.resultatNet, 59.5);
+    assert.equal(resultat.nombreDepenses, 2);
+    assert.equal(resultat.depensesParCategorie.length, 2);
   });
 
   it("gère un historique vide et ignore les ventes hors période", () => {
