@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { chargerDonnees, sauvegarderDonnees } from "../data/storage";
+import { chargerDonnees, sauvegarderDonnees, CLE_STOCKAGE } from "../data/storage";
 import { validerEtat } from "../core/validation";
 import { creerEpave } from "../core/epaves";
 import { creerPiece } from "../core/pieces";
@@ -25,6 +25,18 @@ export default function PageAccueil() {
   const [tri, setTri] = useState("recent");
   const [periode, setPeriode] = useState("toutes");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [conflitStockage, setConflitStockage] = useState(false);
+
+  useEffect(() => {
+    const detecterModificationExterne = (event) => {
+      if (event.key === CLE_STOCKAGE || event.key === null) {
+        setConflitStockage(true);
+        setSauvegarde("Modification dans un autre onglet");
+      }
+    };
+    window.addEventListener("storage", detecterModificationExterne);
+    return () => window.removeEventListener("storage", detecterModificationExterne);
+  }, []);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -60,11 +72,11 @@ export default function PageAccueil() {
   }, []);
 
   useEffect(() => {
-    if (!pret || chargementErreur) return;
+    if (!pret || chargementErreur || conflitStockage) return;
     setSauvegarde("Sauvegarde en cours…");
     const timer = setTimeout(() => sauvegarderDonnees(donnees).then(() => setSauvegarde(`Enregistré à ${new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`)).catch((e) => { setErreur(e.message || "La sauvegarde a échoué."); setSauvegarde("Échec de sauvegarde"); }), 250);
     return () => clearTimeout(timer);
-  }, [donnees, pret, chargementErreur]);
+  }, [donnees, pret, chargementErreur, conflitStockage]);
 
   function executer(action, succes) {
     setErreur("");
@@ -161,6 +173,7 @@ export default function PageAccueil() {
     <header className="entete"><div><p className="surtitre">Centre de pilotage · Gestion d’activité</p><h1>Mimouni Car Store</h1><p className="sous-titre">Une vue claire de vos véhicules, pièces et ventes.</p></div><div className="actions-entete"><span className="etat-sauvegarde" role="status">● {sauvegarde}</span><button className="bouton secondaire" type="button" onClick={() => executer(() => exporterSauvegardeJSON(donnees))}>Exporter la sauvegarde</button></div></header>
 
     {erreur && <p className="message-erreur" role="alert">{erreur}</p>}
+    {conflitStockage && <aside className="alerte-stock" role="alert"><strong>Autre onglet détecté.</strong> Les données ont changé ailleurs. La sauvegarde automatique est suspendue pour éviter d’écraser ces modifications. Rechargez cette page avant de continuer. <button className="bouton secondaire" type="button" onClick={() => window.location.reload()}>Recharger les données</button></aside>}
     <section id="vue-ensemble" className="indicateurs" aria-label="Indicateurs d’activité">
       <article className="carte-indicateur"><span>Capital investi</span><strong>{euro(capital)}</strong><small>{donnees.epaves.length} véhicule(s) acquis</small></article>
       <article className="carte-indicateur"><span>Chiffre d’affaires</span><strong>{euro(ca)}</strong><small>{donnees.ventes.length} vente(s) enregistrée(s)</small></article>
