@@ -62,6 +62,7 @@ export default function PageAccueil() {
   const [periodeFinance, setPeriodeFinance] = useState("6");
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuVisible, setMenuVisible] = useState(true);
+  const [vueActive, setVueActive] = useState("accueil");
   const [categoriePiece, setCategoriePiece] = useState("Moteur");
   const [vehiculeSelectionneId, setVehiculeSelectionneId] = useState(null);
   const [pieceSelectionneeId, setPieceSelectionneeId] = useState(null);
@@ -327,8 +328,13 @@ export default function PageAccueil() {
     const limite = new Date(maintenant); limite.setDate(limite.getDate() - (periode === "30" ? 30 : 7)); return date >= limite && date <= maintenant;
   }).reverse();
 
-  const scrollTo = (id) => {
+  const scrollTo = (id, vue = "accueil") => {
     setMenuOpen(false);
+    if (vue !== "accueil") {
+      setVueActive(vue);
+      window.requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+      return;
+    }
     const cible = document.getElementById(id);
     const detailsParent = cible?.closest("details");
     if (detailsParent) detailsParent.open = true;
