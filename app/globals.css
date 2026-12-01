@@ -178,3 +178,61 @@ tbody tr:hover{background:#f5f9f6}
 .mini-galerie img{width:100%;height:58px;object-fit:cover;border-radius:7px;border:1px solid #e1e8e3}
 .mini-photo-piece{float:left;width:42px;height:38px;object-fit:cover;margin:0 9px 5px 0;border:1px solid #e1e8e3;border-radius:7px}
 .piece-catalogue-nom small{clear:both}
+
+/* Finition UI — formulaires, photos et catalogue */
+.grille-formulaires{gap:18px}
+.grille-formulaires>.panneau{position:relative;overflow:hidden}
+.grille-formulaires>.panneau-saisie{border-color:#dce7e0;background:linear-gradient(180deg,#fff 0%,#fcfdfc 100%)}
+.grille-formulaires>.panneau-saisie:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#176b52,#a7cbb8 72%,transparent)}
+.entete-formulaire{align-items:flex-start;margin-bottom:18px;padding:2px 0 16px}
+.entete-formulaire>div{min-width:0}
+.entete-formulaire h2{padding:0!important;border:0!important;margin:1px 0 5px!important;font-size:1.12rem!important;line-height:1.3}
+.entete-formulaire p{line-height:1.5}
+.icone-formulaire{border:1px solid #dcebe1;background:linear-gradient(145deg,#eff7f1,#e5f0e9);box-shadow:inset 0 1px #fff}
+.grille-champs{gap:15px 13px}
+.grille-champs label{display:grid;align-content:start;gap:7px}
+.grille-champs input,.grille-champs select{width:100%;font-variant-numeric:tabular-nums}
+.bloc-photos{gap:14px;margin-top:3px;padding:16px;border-color:#e1eae4;background:linear-gradient(145deg,#f8fbf9,#f3f7f4)}
+.bloc-photos>div:first-child{gap:5px}
+.bloc-photos strong{display:flex;align-items:center;gap:7px;font-size:.9rem;letter-spacing:-.01em}
+.bloc-photos strong:before{content:"";width:7px;height:7px;border-radius:50%;background:#3d8b69;box-shadow:0 0 0 3px #3d8b6918}
+.bloc-photos small{line-height:1.5}
+.grille-photos{gap:8px}
+.champ-photo{min-height:88px;border:1px dashed #b6cbbd;background:rgba(255,255,255,.82);transition:border-color .16s,background .16s,transform .16s,box-shadow .16s}
+.champ-photo:hover{border-color:#4f8d6d;background:#f2f8f4;box-shadow:0 3px 10px #1a50300c;transform:translateY(-1px)}
+.champ-photo span{display:grid;place-items:center;width:27px;height:27px;border-radius:8px;background:#eaf4ed;font-size:1.1rem;font-weight:500}
+.champ-photo b{color:#607469;font-size:.72rem;letter-spacing:.025em}
+.formulaire>.bouton.principal{align-self:flex-start;min-width:210px;margin-top:2px;padding-inline:19px}
+.grille-formulaires>.panneau:not(.panneau-saisie){background:linear-gradient(145deg,#fff,#fbfcfb)}
+.grille-formulaires>.panneau:not(.panneau-saisie)>h2{margin-bottom:17px;padding-bottom:15px;border-bottom:1px solid #edf1ee}
+.catalogue-section{padding:26px}
+.catalogue-section>.titre-section{padding-bottom:18px;border-bottom:1px solid #edf1ee}
+.catalogue-section .titre-section h2{margin-bottom:7px;font-size:1.35rem;letter-spacing:-.035em}
+.catalogue-section .titre-section .aide{max-width:680px;line-height:1.55}
+.catalogue-compteur{border-color:#dce8df;background:#f2f7f3;color:#315b45;font-variant-numeric:tabular-nums}
+.catalogue-grille{gap:18px}
+.carte-vehicule{border-color:#dfe8e2;border-radius:17px;box-shadow:0 4px 14px #18342a08;transition:transform .18s,box-shadow .18s,border-color .18s}
+.carte-vehicule:hover{transform:translateY(-2px);border-color:#c8d9ce;box-shadow:0 10px 24px #18342a12}
+.carte-vehicule-photo,.carte-vehicule-visuel{height:185px}
+.carte-vehicule-photo{background:#edf2ee}
+.carte-vehicule-contenu{padding:18px}
+.carte-vehicule-titre{align-items:center;padding-bottom:13px;border-bottom:1px solid #edf1ee}
+.carte-vehicule-titre h3{font-size:1.12rem;letter-spacing:-.025em}
+.liste-pieces-vehicule li{padding:13px 0}
+.piece-catalogue-nom{line-height:1.4}
+.piece-catalogue-nom small{line-height:1.5;overflow-wrap:anywhere}
+.mini-galerie{padding:8px 10px;gap:7px;background:#f7faf8}
+.mini-galerie img{height:64px;border-radius:8px}
+.mini-photo-piece{width:46px;height:42px;border-radius:8px}
+.section-table{margin-top:18px}
+.section-table>.titre-section{padding-bottom:15px;border-bottom:1px solid #edf1ee}
+.filtres{align-items:end;padding:14px;border:1px solid #e6ece8;border-radius:13px;background:#f8faf8}
+.filtres label{gap:7px}
+.filtres input,.filtres select{background:#fff}
+.table-responsive td[data-label="Référence"]{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.79rem;color:#547063;white-space:nowrap}
+.table-responsive td[data-label="Catégorie"]{max-width:230px;color:#586b60}
+.etat-vide{display:grid;justify-items:center;text-align:center;gap:5px;min-height:120px;align-content:center}
+.etat-vide strong{font-family:Manrope,sans-serif;font-size:.98rem}
+@media(min-width:901px){.grille-formulaires>.panneau-saisie{min-height:100%}.grille-formulaires>.panneau:not(.panneau-saisie){display:grid;grid-template-columns:1fr;align-content:start}}
+@media(max-width:900px){.grille-formulaires{gap:14px}.carte-vehicule-photo,.carte-vehicule-visuel{height:170px}}
+@media(max-width:620px){.grille-formulaires{gap:13px}.panneau-saisie{padding:19px!important}.entete-formulaire{gap:11px;margin-bottom:15px;padding-bottom:13px}.icone-formulaire{flex-basis:38px;height:38px;border-radius:11px}.grille-champs{gap:12px}.bloc-photos{padding:13px;gap:11px}.champ-photo{min-height:78px}.formulaire>.bouton.principal{width:100%;min-width:0}.catalogue-section{padding:17px}.catalogue-section>.titre-section{padding-bottom:14px}.catalogue-grille{gap:13px}.carte-vehicule-photo,.carte-vehicule-visuel{height:155px}.carte-vehicule-contenu{padding:15px}.mini-galerie img{height:55px}.filtres{padding:12px}.section-table{margin-top:14px}}
