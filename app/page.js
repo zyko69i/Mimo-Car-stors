@@ -386,7 +386,7 @@ export default function PageAccueil() {
   if (!pret) return <main className={`conteneur vue-${vueActive}`}><p>Chargement des données…</p></main>;
   if (chargementErreur) return <main className="conteneur"><header className="entete"><div><p className="surtitre">Gestion d’activité</p><h1>Mimouni Car Store</h1><p className="sous-titre">Les données existantes sont conservées tant que l’import d’une sauvegarde valide n’a pas réussi.</p></div></header><p className="message-erreur" role="alert">{erreur}</p><section className="panneau sauvegarde"><div><h2>Récupérer les données</h2><p className="aide">Réessayez le chargement si le problème est temporaire, ou restaurez une sauvegarde JSON valide. Les données locales ne sont pas remplacées sans confirmation.</p></div><div className="actions-ligne"><button className="bouton secondaire" type="button" onClick={rechargerDonnees}>Réessayer</button><label className="bouton secondaire bouton-fichier">Choisir un JSON<input type="file" accept="application/json,.json" onChange={importerJSON} /></label></div></section></main>;
 
-  return <main className="conteneur">
+  return <main className={`conteneur vue-${vueActive}`}>
     {/* Bouton hamburger flottant */}
     <button className={`fab-hamburger ${menuVisible || menuOpen ? "" : "masque"}`} onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu" aria-expanded={menuOpen} aria-controls="menu-navigation">
       <span /><span /><span />
