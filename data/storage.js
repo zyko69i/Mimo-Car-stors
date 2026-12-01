@@ -71,8 +71,8 @@ function lireAncienStockage() {
 
 function notifierAutresOnglets() {
   try {
-    if (typeof BroadcastChannel === "undefined") return;
-    canalNotification ||= new BroadcastChannel("mimouni-car-store-stockage");
+    if (typeof window === "undefined" || typeof window.BroadcastChannel !== "function") return;
+    canalNotification ||= new window.BroadcastChannel("mimouni-car-store-stockage");
     canalNotification.postMessage({ cle: CLE, onglet: ID_ONGLET, modifieLe: Date.now() });
   } catch { /* BroadcastChannel peut être indisponible dans certains navigateurs. */ }
 }
