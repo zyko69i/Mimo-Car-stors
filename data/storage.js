@@ -1,7 +1,7 @@
 import { validerEtat } from "../core/validation.js";
 
 const CLE = "pieces-detachees:v1";
-const ETAT_VIDE = { epaves: [], pieces: [], ventes: [], clients: [] };
+const ETAT_VIDE = { epaves: [], pieces: [], ventes: [], clients: [], depenses: [] };
 const SEUIL_AVERTISSEMENT_OCTETS = 4 * 1024 * 1024;
 const DB_NAME = "mimouni-car-store";
 const DB_VERSION = 1;
