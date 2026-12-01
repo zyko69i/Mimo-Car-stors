@@ -133,6 +133,6 @@ describe("noyau sécurisé", () => {
     assert.throws(() => creerEpave({ marque: " ", modele: "Yaris", prixAchat: 10 }), /obligatoires/);
     assert.throws(() => creerEpave({ marque: "Toyota", modele: "Yaris", prixAchat: Infinity }), /prix d’achat/);
     assert.throws(() => creerPiece({ nom: "Alternateur", epaveId: "e1", prixVente: -1 }), /prix de vente/);
-    assert.throws(() => creerPiece({ nom: "Alternateur", epaveId: "e1", photoUrl: "javascript:alert(1)" }), /HTTP/);
+    assert.throws(() => creerPiece({ nom: "Alternateur", epaveId: "e1", photoUrl: "javascript:alert(1)" }), /http/i);
   });
 });
