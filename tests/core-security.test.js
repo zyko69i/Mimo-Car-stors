@@ -129,6 +129,24 @@ describe("noyau sécurisé", () => {
     assert.equal(piece.epaveId, "e1");
     assert.equal(piece.prixVente, 100);
   });
+  it("crée des références uniques et conserve catégories et photos des pièces", () => {
+    const premiere = creerPiece({ nom: "Alternateur", epaveId: "e1", categorie: "Électricité et électronique", rubrique: "Alternateur", photos: ["data:image/png;base64,AAAA"] });
+    const seconde = creerPiece({ nom: "Démarreur", epaveId: "e1" });
+    assert.match(premiere.reference, /^MC-[A-F0-9]{8}$/);
+    assert.notEqual(premiere.reference, seconde.reference);
+    assert.equal(premiere.categorie, "Électricité et électronique");
+    assert.equal(premiere.photos.length, 1);
+  });
+  it("valide les galeries photo et refuse les références de pièce dupliquées", () => {
+    const etat = fixture();
+    etat.epaves[0].photos = ["data:image/jpeg;base64,AAAA"];
+    etat.pieces[0].reference = "MC-12345678";
+    etat.pieces[0].categorie = "Moteur";
+    etat.pieces[0].rubrique = "Turbo";
+    assert.equal(validerEtat(etat).pieces[0].reference, "MC-12345678");
+    etat.pieces.push({ ...etat.pieces[0], id: "p2" });
+    assert.throws(() => validerEtat(etat), /référence de pièce est utilisée plusieurs fois/);
+  });
   it("refuse les entrées invalides pour les épaves et les pièces", () => {
     assert.throws(() => creerEpave({ marque: " ", modele: "Yaris", prixAchat: 10 }), /obligatoires/);
     assert.throws(() => creerEpave({ marque: "Toyota", modele: "Yaris", prixAchat: Infinity }), /prix d’achat/);
