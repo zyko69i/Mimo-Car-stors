@@ -252,6 +252,9 @@ export default function PageAccueil() {
       ["ÉVOLUTION MENSUELLE", "Chiffre d’affaires (€)", "Bénéfice brut (€)", "Nombre de ventes"],
       ...finance.evolution.map((ligne) => [ligne.cle, ligne.revenu, ligne.benefice, ligne.ventes]),
       [],
+      ["JOURNAL DES DÉPENSES", "Date", "Catégorie", "Description", "Fournisseur", "Véhicule associé", "Montant (€)"],
+      ...(donnees.depenses || []).map((depense) => { const vehicule = epavesParId[depense.epaveId]; return [dateLisible(depense.date), depense.categorie, depense.description, depense.fournisseur, vehicule ? `${vehicule.marque} ${vehicule.modele}` : "Général", depense.montant]; }),
+      [],
       ["JOURNAL DES VENTES", "Pièce", "Référence", "Véhicule donneur", "Prix vente (€)", "Coût réparti (€)", "Bénéfice brut (€)"],
       ...donnees.ventes.map((vente) => {
         const piece = piecesParId[vente.pieceId];
