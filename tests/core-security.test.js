@@ -60,7 +60,7 @@ describe("noyau sécurisé", () => {
     const initial = fixture();
     const vendu = vendrePiece(initial, { pieceId: "p1", client: { nom: "Client", email: "client@example.com" } });
     assert.equal(vendu.pieces[0].statut, "vendu");
-    assert.equal(vendu.ventes[0].benefice, -900);
+    assert.equal(vendu.ventes[0].benefice, -900); assert.equal(vendu.ventes[0].clientNom, "Client");
     assert.throws(() => vendrePiece(vendu, { pieceId: "p1", client: { nom: "Client" } }), /plus disponible/);
     assert.equal(initial.pieces[0].statut, "en stock", "l’état d’entrée doit rester immuable");
   });
@@ -74,7 +74,7 @@ describe("noyau sécurisé", () => {
     };
     const seconde = vendrePiece(etat, { pieceId: "p2", client: { nom: "Client", telephone: "0612345678" } });
     assert.equal(seconde.clients.length, 1);
-    assert.equal(seconde.ventes[1].clientId, seconde.ventes[0].clientId);
+    assert.equal(seconde.ventes[1].clientId, seconde.ventes[0].clientId); assert.equal(seconde.ventes[0].clientNom, "Client");
   });
   it("crée correctement une pièce valide", () => {
     const piece = creerPiece({ nom: "Alternateur", epaveId: "e1", prixVente: 100, emplacement: "A1", seuilCritique: 2 });
