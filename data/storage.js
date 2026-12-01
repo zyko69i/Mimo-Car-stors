@@ -6,6 +6,8 @@ const SEUIL_AVERTISSEMENT_OCTETS = 4 * 1024 * 1024;
 const DB_NAME = "mimouni-car-store";
 const DB_VERSION = 1;
 const STORE_NAME = "donnees";
+export const ID_ONGLET = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+let canalNotification;
 
 export function estimerTailleStockage(donnees) {
   const validees = validerEtat(donnees, { accepterMeta: false });
@@ -69,9 +71,9 @@ function lireAncienStockage() {
 
 function notifierAutresOnglets() {
   try {
-    const canal = new BroadcastChannel("mimouni-car-store-stockage");
-    canal.postMessage({ cle: CLE, modifieLe: Date.now() });
-    canal.close();
+    if (typeof BroadcastChannel === "undefined") return;
+    canalNotification ||= new BroadcastChannel("mimouni-car-store-stockage");
+    canalNotification.postMessage({ cle: CLE, onglet: ID_ONGLET, modifieLe: Date.now() });
   } catch { /* BroadcastChannel peut être indisponible dans certains navigateurs. */ }
 }
 
