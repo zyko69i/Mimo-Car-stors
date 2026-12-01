@@ -239,11 +239,11 @@ export default function PageAccueil() {
         const piecesEpave = donnees.pieces.filter((piece) => piece.epaveId === epave.id);
         const premierePhoto = epave.photos?.[0] || piecesEpave.find((piece) => piece.photos?.[0] || piece.photoUrl)?.photos?.[0] || piecesEpave.find((piece) => piece.photoUrl)?.photoUrl;
         return <article className="carte-vehicule" key={epave.id}>
-          {premierePhoto ? <img className="carte-vehicule-photo" src={premierePhoto} alt={`Pièce issue de ${epave.marque} ${epave.modele}`} loading="lazy" /> : <div className="carte-vehicule-visuel" aria-hidden="true"><span>{epave.marque.slice(0,1).toUpperCase()}</span></div>}
+          {premierePhoto ? <img className="carte-vehicule-photo" src={premierePhoto} alt={`Photo de ${epave.marque} ${epave.modele}`} loading="lazy" /> : <div className="carte-vehicule-visuel" aria-hidden="true"><span>{epave.marque.slice(0,1).toUpperCase()}</span></div>}{epave.photos?.length > 1 && <div className="mini-galerie">{epave.photos.slice(1).map((photo,i)=><img key={i} src={photo} alt={`Vue ${i+2} de ${epave.marque} ${epave.modele}`} loading="lazy" />)}</div>}
           <div className="carte-vehicule-contenu">
             <div className="carte-vehicule-titre"><div><h3>{epave.marque} {epave.modele}</h3><p>{epave.annee || "Année non renseignée"}</p></div><span className="catalogue-compteur">{piecesEpave.length} pièce(s)</span></div>
             {piecesEpave.length === 0 ? <p className="aide">Aucune pièce rattachée à ce véhicule.</p> : <ul className="liste-pieces-vehicule">{piecesEpave.map((piece) => <li key={piece.id}>
-              <span className="piece-catalogue-nom">{piece.nom}<small>{piece.reference || "Ancienne référence"} · {piece.categorie || "Sans catégorie"}{piece.rubrique ? " / " + piece.rubrique : ""}{piece.etat ? " · " + piece.etat : ""}</small></span>
+              <span className="piece-catalogue-nom">{(piece.photos?.[0] || piece.photoUrl) && <img className="mini-photo-piece" src={piece.photos?.[0] || piece.photoUrl} alt="" loading="lazy" />}{piece.nom}<small>{piece.reference || "Ancienne référence"} · {piece.categorie || "Sans catégorie"}{piece.rubrique ? " / " + piece.rubrique : ""}{piece.etat ? " · " + piece.etat : ""}</small></span>
               <span className="piece-catalogue-details"><strong>{euro(piece.prixVente)}</strong><span className={`badge statut-${piece.statut.replaceAll(" ", "-")}`}>{piece.statut}</span></span>
             </li>)}</ul>}
           </div>
