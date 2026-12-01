@@ -5,6 +5,23 @@ const dateValide = (value) => {
   return Number.isNaN(date.getTime()) ? null : date;
 };
 
+function repartirMontant(montant, lignes, poids) {
+  const totalPoids = lignes.reduce((total, ligne) => total + Math.max(0, nombre(poids(ligne))), 0);
+  if (!lignes.length || montant <= 0) return new Map();
+  const poidsEffectifs = totalPoids > 0 ? lignes.map((ligne) => Math.max(0, nombre(poids(ligne)))) : lignes.map(() => 1);
+  const denominateur = poidsEffectifs.reduce((total, valeur) => total + valeur, 0);
+  const resultat = new Map();
+  let restant = arrondi(montant);
+  lignes.forEach((ligne, index) => {
+    const part = index === lignes.length - 1
+      ? restant
+      : arrondi(montant * poidsEffectifs[index] / denominateur);
+    resultat.set(ligne.id, part);
+    restant = arrondi(restant - part);
+  });
+  return resultat;
+}
+
 export function calculerIndicateursFinanciers(donnees, nombreMois = 6, maintenant = new Date()) {
   const epaves = Array.isArray(donnees?.epaves) ? donnees.epaves : [];
   const pieces = Array.isArray(donnees?.pieces) ? donnees.pieces : [];
@@ -46,13 +63,7 @@ export function calculerIndicateursFinanciers(donnees, nombreMois = 6, maintenan
     const date = new Date(maintenant.getFullYear(), maintenant.getMonth() - decalage, 1);
     const cle = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
     indexParMois.set(cle, mois.length);
-    mois.push({
-      cle,
-      libelle: date.toLocaleDateString("fr-FR", { month: "short" }).replace(".", ""),
-      revenu: 0,
-      benefice: 0,
-      ventes: 0,
-    });
+    mois.push({ cle, libelle: date.toLocaleDateString("fr-FR", { month: "short" }).replace(".", ""), revenu: 0, benefice: 0, ventes: 0 });
   }
   for (const vente of ventes) {
     const date = dateValide(vente.dateVente);
@@ -66,25 +77,24 @@ export function calculerIndicateursFinanciers(donnees, nombreMois = 6, maintenan
   }
   const evolution = mois.map((ligne) => ({ ...ligne, revenu: arrondi(ligne.revenu), benefice: arrondi(ligne.benefice) }));
 
-  const parVehicule = new Map();
+  const parVehicule = new Map(epaves.map((epave) => [epave.id, {
+    id: epave.id,
+    nom: `${epave.marque} ${epave.modele}`,
+    ventes: 0,
+    revenu: 0,
+    benefice: 0,
+    prixAchat: nombre(epave.prixAchat),
+  }]));
   const parCategorie = new Map();
   for (const vente of ventes) {
     const piece = piecesParId.get(vente.pieceId);
     if (!piece) continue;
-    const epave = epavesParId.get(piece.epaveId);
-    const cleVehicule = piece.epaveId;
-    const vehicule = parVehicule.get(cleVehicule) || {
-      id: cleVehicule,
-      nom: epave ? `${epave.marque} ${epave.modele}` : "Véhicule inconnu",
-      ventes: 0,
-      revenu: 0,
-      benefice: 0,
-    };
-    vehicule.ventes += 1;
-    vehicule.revenu += nombre(vente.prixVente);
-    vehicule.benefice += nombre(vente.benefice);
-    parVehicule.set(cleVehicule, vehicule);
-
+    const vehicule = parVehicule.get(piece.epaveId);
+    if (vehicule) {
+      vehicule.ventes += 1;
+      vehicule.revenu += nombre(vente.prixVente);
+      vehicule.benefice += nombre(vente.benefice);
+    }
     const categorie = piece.categorie || "Non classée";
     const ligne = parCategorie.get(categorie) || { nom: categorie, ventes: 0, revenu: 0, benefice: 0 };
     ligne.ventes += 1;
@@ -92,40 +102,54 @@ export function calculerIndicateursFinanciers(donnees, nombreMois = 6, maintenan
     ligne.benefice += nombre(vente.benefice);
     parCategorie.set(categorie, ligne);
   }
-  const trierPerformance = (a, b) => b.benefice - a.benefice;
-  const depensesParVehicule = new Map();
+
+  const depensesDirectes = new Map();
+  let depensesGenerales = 0;
   for (const depense of depenses) {
-    if (!depense.epaveId) continue;
-    depensesParVehicule.set(depense.epaveId, (depensesParVehicule.get(depense.epaveId) || 0) + nombre(depense.montant));
+    const montant = nombre(depense.montant);
+    if (depense.epaveId && parVehicule.has(depense.epaveId)) {
+      depensesDirectes.set(depense.epaveId, (depensesDirectes.get(depense.epaveId) || 0) + montant);
+    } else {
+      depensesGenerales += montant;
+    }
   }
-  const performancesVehicules = [...parVehicule.values()].map((ligne) => {
-    const depensesVehicule = arrondi(depensesParVehicule.get(ligne.id) || 0);
-    return { ...ligne, revenu: arrondi(ligne.revenu), benefice: arrondi(ligne.benefice), depenses: depensesVehicule, resultatNet: arrondi(ligne.benefice - depensesVehicule) };
+  const vehicules = [...parVehicule.values()];
+  // Les frais généraux sont répartis sur tous les véhicules : d'abord selon le bénéfice brut,
+  // puis le chiffre d'affaires, puis le prix d'achat. À défaut, répartition égale.
+  const repartitionGenerale = repartirMontant(
+    depensesGenerales,
+    vehicules,
+    (ligne) => ligne.benefice > 0 ? ligne.benefice : ligne.revenu > 0 ? ligne.revenu : ligne.prixAchat,
+  );
+  const performancesVehicules = vehicules.map((ligne) => {
+    const directes = arrondi(depensesDirectes.get(ligne.id) || 0);
+    const quotePartGenerale = arrondi(repartitionGenerale.get(ligne.id) || 0);
+    const depensesVehicule = arrondi(directes + quotePartGenerale);
+    return {
+      id: ligne.id,
+      nom: ligne.nom,
+      ventes: ligne.ventes,
+      revenu: arrondi(ligne.revenu),
+      benefice: arrondi(ligne.benefice),
+      depensesDirectes: directes,
+      quotePartDepensesGenerales: quotePartGenerale,
+      depenses: depensesVehicule,
+      resultatNet: arrondi(ligne.benefice - depensesVehicule),
+    };
   }).sort((a, b) => b.resultatNet - a.resultatNet);
-  const performancesCategories = [...parCategorie.values()].map((ligne) => ({ ...ligne, revenu: arrondi(ligne.revenu), benefice: arrondi(ligne.benefice) })).sort(trierPerformance);
+  const depensesNonAffectees = vehicules.length ? 0 : arrondi(depensesGenerales);
+  const performancesCategories = [...parCategorie.values()]
+    .map((ligne) => ({ ...ligne, revenu: arrondi(ligne.revenu), benefice: arrondi(ligne.benefice) }))
+    .sort((a, b) => b.benefice - a.benefice);
 
   return {
-    capitalAchats,
-    chiffreAffaires,
-    coutRevientVendu,
-    beneficeRealise,
-    totalDepenses,
-    resultatNet,
-    depensesParCategorie,
-    nombreDepenses: depenses.length,
-    tauxMarge,
-    nombreVentes,
-    panierMoyen,
-    nombreVehicules: epaves.length,
-    nombrePiecesEnStock: piecesEnStock.length,
-    nombrePiecesReservees: piecesReservees.length,
-    valeurStock,
-    coutStockEstime,
-    margePotentielleStock,
+    capitalAchats, chiffreAffaires, coutRevientVendu, beneficeRealise, totalDepenses, resultatNet,
+    depensesParCategorie, nombreDepenses: depenses.length, depensesNonAffectees, tauxMarge,
+    nombreVentes, panierMoyen, nombreVehicules: epaves.length,
+    nombrePiecesEnStock: piecesEnStock.length, nombrePiecesReservees: piecesReservees.length,
+    valeurStock, coutStockEstime, margePotentielleStock,
     ecartVentesAchats: arrondi(chiffreAffaires - capitalAchats),
-    evolution,
-    performancesVehicules,
-    performancesCategories,
+    evolution, performancesVehicules, performancesCategories,
     ventesRecentes: [...ventes].sort((a, b) => (dateValide(b.dateVente)?.getTime() || 0) - (dateValide(a.dateVente)?.getTime() || 0)).slice(0, 6),
   };
 }
