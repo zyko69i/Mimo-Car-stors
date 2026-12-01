@@ -64,6 +64,19 @@ describe("noyau sécurisé", () => {
     assert.throws(() => vendrePiece(vendu, { pieceId: "p1", client: { nom: "Client" } }), /plus disponible/);
     assert.equal(initial.pieces[0].statut, "en stock", "l’état d’entrée doit rester immuable");
   });
+  it("refuse de fusionner deux clients lorsque courriel et téléphone désignent des fiches différentes", () => {
+    const initial = fixture();
+    const p2 = { ...fixture().pieces[0], id: "p2", nom: "Démarreur" };
+    const etat = {
+      ...initial,
+      pieces: [...initial.pieces, p2],
+      clients: [
+        { id: "c1", nom: "Alice", email: "alice@example.com", telephone: "", dateCreation: ISO },
+        { id: "c2", nom: "Bob", email: "", telephone: "0612345678", dateCreation: ISO },
+      ],
+    };
+    assert.throws(() => vendrePiece(etat, { pieceId: "p1", client: { nom: "Test", email: "alice@example.com", telephone: "06 12 34 56 78" } }), /plusieurs clients/);
+  });
   it("réutilise un client quand le téléphone est saisi avec une ponctuation différente", () => {
     const initial = fixture();
     const premiere = vendrePiece(initial, { pieceId: "p1", client: { nom: "Client", telephone: "06 12 34 56 78" } });
