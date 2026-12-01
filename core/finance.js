@@ -93,7 +93,15 @@ export function calculerIndicateursFinanciers(donnees, nombreMois = 6, maintenan
     parCategorie.set(categorie, ligne);
   }
   const trierPerformance = (a, b) => b.benefice - a.benefice;
-  const performancesVehicules = [...parVehicule.values()].map((ligne) => ({ ...ligne, revenu: arrondi(ligne.revenu), benefice: arrondi(ligne.benefice) })).sort(trierPerformance);
+  const depensesParVehicule = new Map();
+  for (const depense of depenses) {
+    if (!depense.epaveId) continue;
+    depensesParVehicule.set(depense.epaveId, (depensesParVehicule.get(depense.epaveId) || 0) + nombre(depense.montant));
+  }
+  const performancesVehicules = [...parVehicule.values()].map((ligne) => {
+    const depensesVehicule = arrondi(depensesParVehicule.get(ligne.id) || 0);
+    return { ...ligne, revenu: arrondi(ligne.revenu), benefice: arrondi(ligne.benefice), depenses: depensesVehicule, resultatNet: arrondi(ligne.benefice - depensesVehicule) };
+  }).sort((a, b) => b.resultatNet - a.resultatNet);
   const performancesCategories = [...parCategorie.values()].map((ligne) => ({ ...ligne, revenu: arrondi(ligne.revenu), benefice: arrondi(ligne.benefice) })).sort(trierPerformance);
 
   return {
