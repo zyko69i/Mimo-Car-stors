@@ -114,13 +114,19 @@ export function calculerIndicateursFinanciers(donnees, nombreMois = 6, maintenan
     }
   }
   const vehicules = [...parVehicule.values()];
-  // Les frais généraux sont répartis sur tous les véhicules : d'abord selon le bénéfice brut,
-  // puis le chiffre d'affaires, puis le prix d'achat. À défaut, répartition égale.
-  const repartitionGenerale = repartirMontant(
-    depensesGenerales,
-    vehicules,
-    (ligne) => ligne.benefice > 0 ? ligne.benefice : ligne.revenu > 0 ? ligne.revenu : ligne.prixAchat,
-  );
+  // On utilise une seule base de répartition pour l'ensemble du parc : bénéfice brut positif,
+  // sinon chiffre d'affaires, sinon prix d'achat, puis répartition égale.
+  const beneficesPositifs = vehicules.reduce((total, ligne) => total + Math.max(0, ligne.benefice), 0);
+  const chiffreAffairesVehicules = vehicules.reduce((total, ligne) => total + Math.max(0, ligne.revenu), 0);
+  const achatsVehicules = vehicules.reduce((total, ligne) => total + Math.max(0, ligne.prixAchat), 0);
+  const poidsGeneral = beneficesPositifs > 0
+    ? (ligne) => Math.max(0, ligne.benefice)
+    : chiffreAffairesVehicules > 0
+      ? (ligne) => Math.max(0, ligne.revenu)
+      : achatsVehicules > 0
+        ? (ligne) => Math.max(0, ligne.prixAchat)
+        : () => 1;
+  const repartitionGenerale = repartirMontant(depensesGenerales, vehicules, poidsGeneral);
   const performancesVehicules = vehicules.map((ligne) => {
     const directes = arrondi(depensesDirectes.get(ligne.id) || 0);
     const quotePartGenerale = arrondi(repartitionGenerale.get(ligne.id) || 0);
