@@ -1,8 +1,8 @@
 const LISTS = ["epaves", "pieces", "ventes", "clients"];
 const ROOT_KEYS = new Set([...LISTS, "version", "exporteLe"]);
 const SCHEMAS = {
-  epaves: { required: ["id", "marque", "modele", "annee", "prixAchat", "dateAchat"], allowed: ["id", "marque", "modele", "annee", "prixAchat", "dateAchat"] },
-  pieces: { required: ["id", "nom", "epaveId", "prixVente", "emplacement", "etat", "photoUrl", "seuilCritique", "statut", "dateAjout"], allowed: ["id", "nom", "epaveId", "prixVente", "emplacement", "etat", "photoUrl", "seuilCritique", "statut", "dateAjout", "dateVente"] },
+  epaves: { required: ["id", "marque", "modele", "annee", "prixAchat", "dateAchat"], allowed: ["id", "marque", "modele", "annee", "prixAchat", "dateAchat", "photos"] },
+  pieces: { required: ["id", "nom", "epaveId", "prixVente", "emplacement", "etat", "photoUrl", "seuilCritique", "statut", "dateAjout"], allowed: ["id", "nom", "epaveId", "prixVente", "emplacement", "etat", "photoUrl", "seuilCritique", "statut", "dateAjout", "dateVente", "reference", "categorie", "rubrique", "photos"] },
   ventes: { required: ["id", "pieceId", "clientId", "dateVente", "prixVente", "cout", "benefice"], allowed: ["id", "pieceId", "clientId", "clientNom", "dateVente", "prixVente", "cout", "benefice"] },
   clients: { required: ["id", "nom", "email", "telephone", "dateCreation"], allowed: ["id", "nom", "email", "telephone", "dateCreation"] },
 };
@@ -23,6 +23,12 @@ const date = (value, label) => {
 const amount = (value, label, { signed = false, precision = true } = {}) => {
   if (typeof value !== "number" || !Number.isFinite(value) || (!signed && value < 0) || Math.abs(value) > 1_000_000_000 || (precision && Math.abs(Math.round(value * 100) - value * 100) > 1e-8)) fail(`${label} doit être un montant valide${signed ? "" : ", positif ou nul"} (maximum 1 milliard €, deux décimales).`);
 };
+function validerPhotos(photos, label, maximum) {
+  if (!Array.isArray(photos) || photos.length > maximum) fail(`${label} : nombre de photos invalide.`);
+  for (const photo of photos) {
+    if (typeof photo !== "string" || photo.length > 2_800_000 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(photo)) fail(`${label} : image invalide ou trop volumineuse (2 Mo maximum par photo).`);
+  }
+}
 function assertShape(item, type, index) {
   object(item, `${type}[${index}]`);
   const schema = SCHEMAS[type];
@@ -32,11 +38,11 @@ function assertShape(item, type, index) {
   if (type === "epaves") {
     text(item.marque, "Marque", { max: 80 }); text(item.modele, "Modèle", { max: 100 });
     if (item.annee !== null && (!Number.isInteger(item.annee) || item.annee < 1900 || item.annee > 2100)) fail("Année d’épave invalide.");
-    amount(item.prixAchat, "Prix d’achat"); date(item.dateAchat, "Date d’achat");
+    amount(item.prixAchat, "Prix d’achat"); date(item.dateAchat, "Date d’achat");\n    if (item.photos !== undefined) validerPhotos(item.photos, "Photos du véhicule", 6);
   } else if (type === "pieces") {
     text(item.nom, "Nom de pièce", { max: 120 }); text(item.epaveId, "Référence d’épave", { max: 100 });
     for (const key of ["emplacement", "etat"]) text(item[key], key, { required: false, max: 120 });
-    text(item.photoUrl, "Lien photo", { required: false, max: 2048 });
+    text(item.photoUrl, "Lien photo", { required: false, max: 2048 });\n    if (item.reference !== undefined) text(item.reference, "Référence de pièce", { max: 40 });\n    if (item.categorie !== undefined) text(item.categorie, "Catégorie de pièce", { max: 80 });\n    if (item.rubrique !== undefined) text(item.rubrique, "Rubrique de pièce", { max: 80 });\n    if (item.photos !== undefined) validerPhotos(item.photos, "Photos de la pièce", 4);
     if (item.photoUrl) { let url; try { url = new URL(item.photoUrl); } catch { fail("Lien photo invalide."); } if (!["http:", "https:"].includes(url.protocol)) fail("Le lien photo doit utiliser HTTP ou HTTPS."); }
     amount(item.prixVente, "Prix de vente");
     if (!Number.isInteger(item.seuilCritique) || item.seuilCritique < 0 || item.seuilCritique > 1_000_000) fail("Seuil critique invalide.");
