@@ -332,6 +332,8 @@ export default function PageAccueil() {
     setMenuOpen(false);
     if (vue !== "accueil") {
       setVueActive(vue);
+      setVehiculeSelectionneId(null);
+      setPieceSelectionneeId(null);
       window.requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }));
       return;
     }
@@ -381,7 +383,7 @@ export default function PageAccueil() {
     exporterCSV("rapport-financier-mimo-car.csv", lignes);
   }
 
-  if (!pret) return <main className="conteneur"><p>Chargement des données…</p></main>;
+  if (!pret) return <main className={`conteneur vue-${vueActive}`}><p>Chargement des données…</p></main>;
   if (chargementErreur) return <main className="conteneur"><header className="entete"><div><p className="surtitre">Gestion d’activité</p><h1>Mimouni Car Store</h1><p className="sous-titre">Les données existantes sont conservées tant que l’import d’une sauvegarde valide n’a pas réussi.</p></div></header><p className="message-erreur" role="alert">{erreur}</p><section className="panneau sauvegarde"><div><h2>Récupérer les données</h2><p className="aide">Réessayez le chargement si le problème est temporaire, ou restaurez une sauvegarde JSON valide. Les données locales ne sont pas remplacées sans confirmation.</p></div><div className="actions-ligne"><button className="bouton secondaire" type="button" onClick={rechargerDonnees}>Réessayer</button><label className="bouton secondaire bouton-fichier">Choisir un JSON<input type="file" accept="application/json,.json" onChange={importerJSON} /></label></div></section></main>;
 
   return <main className="conteneur">
@@ -399,13 +401,13 @@ export default function PageAccueil() {
       </div>
       <nav className="menu-nav">
         <button onClick={() => scrollTo("vue-ensemble")}>Tableau de bord</button>
-        <button onClick={() => scrollTo("saisie")}>Saisie</button>
-        <button onClick={() => scrollTo("catalogue")}>Catalogue de stock</button>
-        <button onClick={() => scrollTo("inventaire")}>Inventaire</button>
-        <button onClick={() => scrollTo("ventes")}>Ventes</button>
+        <button onClick={() => scrollTo("saisie", "saisie")}>Nouveau véhicule · pièce · vente</button>
+        <button onClick={() => scrollTo("catalogue", "catalogue")}>Vue privée · stock interne</button>
+        <button onClick={() => scrollTo("inventaire", "inventaire")}>Inventaire</button>
+        <button onClick={() => scrollTo("ventes", "ventes")}>Historique des ventes</button>
         <button onClick={() => scrollTo("finance")}>Finance & comptabilité</button>
         <button onClick={() => scrollTo("journal-depenses")}>Journal des dépenses</button>
-        <button onClick={() => scrollTo("sauvegarde")}>Sauvegarde</button>
+        <button onClick={() => scrollTo("sauvegarde", "sauvegarde")}>Restaurer une sauvegarde</button>
       </nav>
     </aside>
 
