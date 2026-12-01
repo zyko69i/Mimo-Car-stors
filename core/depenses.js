@@ -1,5 +1,3 @@
-import { validerEtat } from "./validation.js";
-
 export const CATEGORIES_DEPENSES = [
   "Transport",
   "Remorquage",
@@ -33,6 +31,5 @@ export function creerDepense({ date, categorie, montant, description, fournisseu
     fournisseur: tiers,
     epaveId: String(epaveId ?? "").trim(),
   };
-  validerEtat({ epaves: [], pieces: [], ventes: [], clients: [], depenses: [depense] }, { accepterMeta: false });
   return depense;
 }
