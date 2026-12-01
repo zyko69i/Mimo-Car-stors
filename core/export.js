@@ -1,5 +1,7 @@
 import { validerEtat } from "./validation.js";
 
+export const LIMITE_SAUVEGARDE_OCTETS = 100 * 1024 * 1024;
+
 function telecharger(nomFichier, blob) {
   if (typeof window === "undefined") throw new Error("L’export doit être lancé depuis un navigateur.");
   const nomSecurise = String(nomFichier || "export.csv").replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").slice(0, 120) || "export.csv";
@@ -22,5 +24,7 @@ export function exporterCSV(nomFichier, lignes) {
 export function exporterSauvegardeJSON(donnees) {
   const validees = validerEtat(donnees, { accepterMeta: false });
   const contenu = JSON.stringify({ version: 1, exporteLe: new Date().toISOString(), ...validees }, null, 2);
-  telecharger("mimouni-car-store-sauvegarde.json", new Blob([contenu], { type: "application/json;charset=utf-8" }));
+  const fichier = new Blob([contenu], { type: "application/json;charset=utf-8" });
+  if (fichier.size > LIMITE_SAUVEGARDE_OCTETS) throw new Error("La sauvegarde dépasse la limite autorisée de 100 Mo.");
+  telecharger("mimouni-car-store-sauvegarde.json", fichier);
 }
