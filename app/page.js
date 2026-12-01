@@ -83,7 +83,7 @@ export default function PageAccueil() {
   }
   function enregistrerVente(e) {
     e.preventDefault(); const form = e.currentTarget; const valeurs = new FormData(form);
-    try { setDonnees((etat) => vendrePiece(etat, { pieceId: valeurs.get("pieceId"), client: { nom: valeurs.get("clientNom"), email: valeurs.get("clientEmail"), telephone: valeurs.get("clientTelephone") } })); form.reset(); setErreur(""); }
+    try { const nouvelEtat = vendrePiece(donnees, { pieceId: valeurs.get("pieceId"), client: { nom: valeurs.get("clientNom"), email: valeurs.get("clientEmail"), telephone: valeurs.get("clientTelephone") } }); setDonnees(nouvelEtat); form.reset(); setErreur(""); }
     catch (error) { setErreur(error.message || "La vente n’a pas pu être enregistrée."); }
   }
   async function importerJSON(e) {
