@@ -6,6 +6,7 @@ import { validerEtat } from "../core/validation";
 import { creerEpave } from "../core/epaves";
 import { creerPiece } from "../core/pieces";
 import { vendrePiece } from "../ventes/ventes";
+import { calculerIndicateursFinanciers } from "../core/finance";
 import { exporterCSV, exporterSauvegardeJSON, exporterPDFVehicules, exporterPDFPieces, exporterPDFFichePiece, LIMITE_SAUVEGARDE_OCTETS } from "../core/export";
 
 const VIDE = { epaves: [], pieces: [], ventes: [], clients: [] };
@@ -26,6 +27,25 @@ const CATEGORIES_PIECES = {
 const EURO = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
 const euro = (value) => EURO.format(Number(value) || 0);
 const dateLisible = (value) => { const d = new Date(value); return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString("fr-FR"); };
+const pourcentage = (value) => new Intl.NumberFormat("fr-FR", { style: "percent", maximumFractionDigits: 1 }).format(Number(value) || 0);
+
+function GraphiqueFinancier({ donnees }) {
+  const valeurs = donnees.flatMap((ligne) => [ligne.revenu, ligne.benefice]);
+  const minimum = Math.min(0, ...valeurs);
+  const maximum = Math.max(1, ...valeurs);
+  const amplitude = maximum - minimum || 1;
+  const x = (index) => donnees.length <= 1 ? 380 : 48 + index * (664 / (donnees.length - 1));
+  const y = (value) => 151 - ((value - minimum) / amplitude) * 112;
+  const pointsCA = donnees.map((ligne, index) => x(index) + "," + y(ligne.revenu)).join(" ");
+  const pointsBenefice = donnees.map((ligne, index) => x(index) + "," + y(ligne.benefice)).join(" ");
+  return <svg className="finance-graphique" viewBox="0 0 760 194" role="img" aria-label="Évolution mensuelle du chiffre d’affaires et du bénéfice brut">
+    {[39, 76, 113, 150].map((niveau) => <line key={niveau} x1="42" x2="720" y1={niveau} y2={niveau} className="finance-grille" />)}
+    <polyline points={pointsCA} className="finance-ligne-ca" />
+    <polyline points={pointsBenefice} className="finance-ligne-benefice" />
+    {donnees.map((ligne, index) => <g key={ligne.cle}><circle cx={x(index)} cy={y(ligne.revenu)} r="3.5" className="finance-point-ca"><title>{ligne.libelle} · CA {euro(ligne.revenu)}</title></circle><circle cx={x(index)} cy={y(ligne.benefice)} r="3" className="finance-point-benefice"><title>{ligne.libelle} · bénéfice {euro(ligne.benefice)}</title></circle><text x={x(index)} y="181" textAnchor="middle" className="finance-label-mois">{ligne.libelle}</text></g>)}
+  </svg>;
+}
+
 
 export default function PageAccueil() {
   const [donnees, setDonnees] = useState(VIDE);
@@ -38,6 +58,7 @@ export default function PageAccueil() {
   const [filtreEpave, setFiltreEpave] = useState("toutes");
   const [tri, setTri] = useState("recent");
   const [periode, setPeriode] = useState("toutes");
+  const [periodeFinance, setPeriodeFinance] = useState("6");
   const [menuOpen, setMenuOpen] = useState(false);
   const [categoriePiece, setCategoriePiece] = useState("Moteur");
   const [vehiculeSelectionneId, setVehiculeSelectionneId] = useState(null);
@@ -173,6 +194,7 @@ export default function PageAccueil() {
   const ca = donnees.ventes.reduce((t, x) => t + Number(x.prixVente || 0), 0);
   const benefice = donnees.ventes.reduce((t, x) => t + Number(x.benefice || 0), 0);
   const marge = ca > 0 ? benefice / ca : 0;
+  const finance = useMemo(() => calculerIndicateursFinanciers(donnees, Number(periodeFinance)), [donnees, periodeFinance]);
   const rechercheNormalisee = recherche.trim().toLocaleLowerCase("fr-FR");
   const listePieces = donnees.pieces.filter((piece) => {
     const epave = epavesParId[piece.epaveId] || {};
@@ -214,6 +236,7 @@ export default function PageAccueil() {
         <button onClick={() => scrollTo("catalogue")}>Catalogue de stock</button>
         <button onClick={() => scrollTo("inventaire")}>Inventaire</button>
         <button onClick={() => scrollTo("ventes")}>Ventes</button>
+        <button onClick={() => scrollTo("finance")}>Finance & comptabilité</button>
         <button onClick={() => scrollTo("sauvegarde")}>Sauvegarde</button>
       </nav>
     </aside>
