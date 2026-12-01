@@ -449,3 +449,36 @@ tbody tr:hover{background:#f5f9f6}
 #journal-depenses,#saisie,#catalogue,#inventaire,#ventes,#sauvegarde{scroll-margin-top:22px}
 @media(max-width:850px){.finance-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.fab-hamburger{left:12px;top:12px;width:36px;height:36px}.fab-hamburger:hover{width:36px}.menu-lateral{width:min(280px,86vw);padding:16px 12px}.menu-nav button{min-height:42px;font-size:.84rem}.finance-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Finition demandée : tableau de bord allégé et navigation sombre, compacte */
+.indicateurs{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:980px}
+.carte-indicateur{min-height:126px;padding:19px 21px}
+.fab-hamburger{left:14px;top:14px;width:36px;height:36px;gap:4px;border:1px solid #ffffff26;border-radius:11px;background:rgba(20,42,32,.92);box-shadow:0 5px 18px #10271d26;backdrop-filter:blur(10px);transition:opacity .2s,transform .2s,background .2s,box-shadow .2s}
+.fab-hamburger:hover{width:36px;background:#285640;box-shadow:0 7px 20px #10271d35}
+.fab-hamburger span{width:16px;height:1.7px}
+.fab-hamburger.masque{opacity:0;pointer-events:none;transform:translateY(-12px)}
+.menu-overlay{background:rgba(5,15,11,.62);backdrop-filter:blur(5px)}
+.menu-lateral{width:min(286px,86vw);padding:19px 0;background:linear-gradient(160deg,#14251e 0%,#101b17 100%);border-right:1px solid #ffffff16;box-shadow:16px 0 48px #07110c70;color:#edf6f0}
+.menu-header{padding:0 19px 17px;border-bottom:1px solid #ffffff18}
+.menu-marque-icone{display:grid;place-items:center;width:39px;height:39px;border:1px solid #ffffff24;border-radius:12px;background:linear-gradient(145deg,#2c6649,#17432f);color:#eafff0;font-weight:800;letter-spacing:.04em}
+.menu-header h3{color:#f3fff7;font-size:1.12rem;letter-spacing:-.025em}
+.menu-header small{color:#91b6a0;font-size:.62rem;font-weight:700;letter-spacing:.15em}
+.bouton-fermer{width:32px;height:32px;border:1px solid #ffffff1a;border-radius:9px;color:#c5d8cc;font-size:1.55rem;transition:background .15s,color .15s}
+.bouton-fermer:hover{background:#ffffff12;color:#fff}
+.menu-nav{gap:4px;padding:15px 11px}
+.menu-nav button{position:relative;min-height:42px;border:1px solid transparent;border-radius:9px;padding:10px 12px;color:#c6d6cc;font-size:.88rem;font-weight:600;transition:background .16s,border-color .16s,color .16s}
+.menu-nav button:before{display:inline-block;width:6px;height:6px;margin:0 11px 1px 1px;border-radius:50%;background:#60816e;content:"";transition:background .16s,box-shadow .16s}
+.menu-nav button:hover,.menu-nav button:focus-visible{border-color:#315642;background:#18382a;color:#f3fff7}
+.menu-nav button:hover:before{background:#72e3a5;box-shadow:0 0 9px #72e3a577}
+@media(max-width:900px){.indicateurs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){
+ .conteneur{padding-top:76px}
+ .indicateurs{grid-template-columns:1fr;gap:9px}
+ .carte-indicateur{min-height:0;padding:15px 17px;gap:5px}
+ .fab-hamburger{left:12px;top:12px;width:34px;height:34px}
+ .fab-hamburger:hover{width:34px}
+ .menu-lateral{width:min(270px,86vw);padding:15px 0}
+ .menu-nav{padding:12px 10px}
+ .menu-nav button{min-height:40px;padding:9px 11px;font-size:.85rem}
+}
