@@ -248,3 +248,41 @@ tbody tr:hover{background:#f5f9f6}
 @media(max-width:620px){.details-vehicule{gap:8px}.details-vehicule span{max-width:100%;flex-wrap:wrap}.formulaire textarea{font-size:16px}}
 
 .piece-notes{display:block;margin-top:5px;padding:6px 8px;border-left:2px solid #b8cdbf;border-radius:0 6px 6px 0;background:#f7faf8;color:#66766d!important;white-space:normal;overflow-wrap:anywhere}
+
+
+/* Navigation du stock : vehicule > vignettes de pieces > fiche detaillee */
+.carte-vehicule-cliquable{cursor:pointer}
+.carte-vehicule-cliquable:focus-visible{outline:3px solid #6b9b84;outline-offset:3px}
+.actions-catalogue{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.fenetre-fond{position:fixed;z-index:1000;inset:0;display:grid;place-items:center;padding:22px;background:rgba(14,27,21,.58);backdrop-filter:blur(5px)}
+.fenetre-fond-detail{z-index:1010}
+.fenetre-stock{display:flex;flex-direction:column;width:min(920px,100%);max-height:min(86vh,900px);overflow:hidden;border:1px solid #dfe8e2;border-radius:20px;background:#fff;box-shadow:0 24px 80px #10281d40}
+.fenetre-entete{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:22px 24px;border-bottom:1px solid #e8eee9;background:linear-gradient(145deg,#fbfdfb,#f4f8f5)}
+.fenetre-entete h2{margin:3px 0 5px;font-size:1.35rem;letter-spacing:-.03em}
+.fenetre-entete .surtitre{margin:0;color:#60806d;font-size:.72rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase}
+.fenetre-entete .aide{margin:0}
+.bouton-fermer-fenetre{display:grid;flex:0 0 38px;place-items:center;width:38px;height:38px;border:1px solid #dce6df;border-radius:11px;background:#fff;color:#40574a;font-size:1.5rem;cursor:pointer}
+.bouton-fermer-fenetre:hover{background:#edf5ef}
+.fenetre-corps{overflow:auto;padding:22px 24px}
+.grille-vignettes-pieces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.vignette-piece{display:flex;flex-direction:column;min-width:0;overflow:hidden;padding:0;border:1px solid #e0e9e3;border-radius:14px;background:#fff;text-align:left;cursor:pointer;transition:transform .16s,border-color .16s,box-shadow .16s}
+.vignette-piece:hover{transform:translateY(-2px);border-color:#a9c5b2;box-shadow:0 8px 22px #173a2914}
+.vignette-piece:focus-visible{outline:3px solid #6b9b84;outline-offset:2px}
+.vignette-piece>img,.vignette-sans-photo{display:grid;place-items:center;width:100%;height:145px;object-fit:cover;background:#f0f5f1;color:#819187;font-size:.85rem}
+.vignette-piece-texte{display:grid;gap:5px;padding:12px}
+.vignette-piece-texte strong{color:#263b30;font-size:.92rem}
+.vignette-piece-texte small{color:#718078;font-size:.74rem;line-height:1.4;overflow-wrap:anywhere}
+.fenetre-fiche-piece{width:min(800px,100%)}
+.galerie-fiche-piece{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:20px}
+.galerie-fiche-piece img{width:100%;height:145px;object-fit:cover;border:1px solid #e1e9e3;border-radius:11px;background:#f2f5f2}
+.grille-fiche-piece{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin:0;border:1px solid #e7ede8;border-radius:13px;overflow:hidden}
+.grille-fiche-piece>div{min-width:0;padding:12px 14px;border-bottom:1px solid #edf1ee}
+.grille-fiche-piece>div:nth-child(odd){border-right:1px solid #edf1ee}
+.grille-fiche-piece dt{margin-bottom:5px;color:#7a8980;font-size:.7rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.grille-fiche-piece dd{margin:0;color:#304438;font-size:.88rem;font-weight:600;overflow-wrap:anywhere}
+.notes-fiche-piece{margin-top:15px;padding:14px;border:1px solid #e5ece7;border-radius:12px;background:#f8faf8}
+.notes-fiche-piece strong{font-size:.82rem;color:#42574a}
+.notes-fiche-piece p{margin:6px 0 0;color:#65756b;font-size:.86rem;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.actions-fiche-piece{display:flex;gap:10px;flex-wrap:wrap;margin-top:17px}
+@media(max-width:700px){.fenetre-fond{padding:10px}.fenetre-stock{max-height:92vh;border-radius:16px}.fenetre-entete{padding:17px}.fenetre-corps{padding:15px}.grille-vignettes-pieces{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.vignette-piece>img,.vignette-sans-photo{height:115px}.galerie-fiche-piece{grid-template-columns:repeat(2,minmax(0,1fr))}.galerie-fiche-piece img{height:125px}.actions-catalogue{justify-content:flex-start}.actions-catalogue .bouton{width:100%}}
+@media(max-width:420px){.grille-fiche-piece{grid-template-columns:1fr}.grille-fiche-piece>div:nth-child(odd){border-right:0}.grille-vignettes-pieces{grid-template-columns:repeat(2,minmax(0,1fr))}.vignette-piece-texte{padding:9px}}
