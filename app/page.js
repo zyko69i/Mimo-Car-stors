@@ -330,7 +330,8 @@ export default function PageAccueil() {
         <article className="finance-kpi finance-kpi-principal"><span>Chiffre d’affaires cumulé</span><strong>{euro(finance.chiffreAffaires)}</strong><small>{finance.nombreVentes} vente(s) confirmée(s)</small><i>CA</i></article>
         <article className="finance-kpi"><span>Bénéfice brut réalisé</span><strong className={finance.beneficeRealise >= 0 ? "finance-positif" : "finance-negatif"}>{euro(finance.beneficeRealise)}</strong><small>Marge brute : {pourcentage(finance.tauxMarge)}</small></article>
         <article className="finance-kpi"><span>Dépenses annexes</span><strong>{euro(finance.totalDepenses)}</strong><small>{finance.nombreDepenses} dépense(s) enregistrée(s)</small></article>
-        <article className="finance-kpi"><span>Résultat net après dépenses</span><strong className={finance.resultatNet >= 0 ? "finance-positif" : "finance-negatif"}>{euro(finance.resultatNet)}</strong><small>Bénéfice brut moins frais saisis</small></article>\n        <article className="finance-kpi"><span>Achats véhicules</span><strong>{euro(finance.capitalAchats)}</strong><small>{finance.nombreVehicules} véhicule(s) acquis</small></article>
+        <article className="finance-kpi"><span>Résultat net après dépenses</span><strong className={finance.resultatNet >= 0 ? "finance-positif" : "finance-negatif"}>{euro(finance.resultatNet)}</strong><small>Bénéfice brut moins frais saisis</small></article>
+        <article className="finance-kpi"><span>Achats véhicules</span><strong>{euro(finance.capitalAchats)}</strong><small>{finance.nombreVehicules} véhicule(s) acquis</small></article>
         <article className="finance-kpi"><span>Valeur de vente du stock</span><strong>{euro(finance.valeurStock)}</strong><small>{finance.nombrePiecesEnStock} pièce(s) disponibles</small></article>
       </div>
       <div className="finance-grille-principale">
