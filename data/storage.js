@@ -8,6 +8,8 @@ const DB_VERSION = 1;
 const STORE_NAME = "donnees";
 export const ID_ONGLET = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 let canalNotification;
+// Sérialise les écritures pour qu'une sauvegarde ancienne ne puisse pas écraser la plus récente.
+let chaineSauvegarde = Promise.resolve();
 
 export function estimerTailleStockage(donnees) {
   const validees = validerEtat(donnees, { accepterMeta: false });
@@ -113,29 +115,32 @@ export async function chargerDonnees() {
 export async function sauvegarderDonnees(donnees) {
   if (typeof window === "undefined") return;
   const validees = validerEtat(donnees, { accepterMeta: false });
+  const operation = chaineSauvegarde.catch(() => {}).then(async () => {
+    if (indexedDBDisponible()) {
+      try {
+        await ecrireBase(validees);
+        notifierAutresOnglets();
+        return;
+      } catch (error) {
+        if (error?.name === "QuotaExceededError" || error?.name === "NS_ERROR_DOM_QUOTA_REACHED") {
+          throw new Error("Le stockage du navigateur a atteint son quota. Exportez immédiatement une sauvegarde JSON sur un autre support. Les données déjà enregistrées ne sont pas supprimées.");
+        }
+        throw new Error(error?.message || "La sauvegarde dans le stockage navigateur a échoué. Les données existantes sont conservées.");
+      }
+    }
 
-  if (indexedDBDisponible()) {
     try {
-      await ecrireBase(validees);
+      window.localStorage.setItem(CLE, JSON.stringify(validees));
       notifierAutresOnglets();
-      return;
     } catch (error) {
       if (error?.name === "QuotaExceededError" || error?.name === "NS_ERROR_DOM_QUOTA_REACHED") {
-        throw new Error("Le stockage du navigateur a atteint son quota. Exportez immédiatement une sauvegarde JSON sur un autre support. Les données déjà enregistrées ne sont pas supprimées.");
+        throw new Error("Le stockage local du navigateur est presque plein ou a atteint sa limite. Exportez immédiatement une sauvegarde JSON. Aucune donnée existante n’a été supprimée.");
       }
-      throw new Error(error?.message || "La sauvegarde dans le stockage navigateur a échoué. Les données existantes sont conservées.");
+      throw new Error("La sauvegarde locale a échoué. Vérifiez l’espace disponible et les autorisations de stockage du navigateur.");
     }
-  }
-
-  try {
-    window.localStorage.setItem(CLE, JSON.stringify(validees));
-    notifierAutresOnglets();
-  } catch (error) {
-    if (error?.name === "QuotaExceededError" || error?.name === "NS_ERROR_DOM_QUOTA_REACHED") {
-      throw new Error("Le stockage local du navigateur est presque plein ou a atteint sa limite. Exportez immédiatement une sauvegarde JSON. Aucune donnée existante n’a été supprimée.");
-    }
-    throw new Error("La sauvegarde locale a échoué. Vérifiez l’espace disponible et les autorisations de stockage du navigateur.");
-  }
+  });
+  chaineSauvegarde = operation.catch(() => {});
+  return operation;
 }
 
 export async function demanderStockagePersistant() {
