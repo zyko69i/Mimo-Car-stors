@@ -482,3 +482,57 @@ tbody tr:hover{background:#f5f9f6}
  .menu-nav{padding:12px 10px}
  .menu-nav button{min-height:40px;padding:9px 11px;font-size:.85rem}
 }
+
+/* Navigation par vues : l'accueil reste épuré sans supprimer ni modifier les données. */
+.vue-accueil #saisie,
+.vue-accueil #catalogue,
+.vue-accueil #inventaire,
+.vue-accueil #ventes,
+.vue-accueil #sauvegarde {
+  display: none;
+}
+
+.vue-saisie #vue-ensemble,
+.vue-saisie #finance,
+.vue-saisie #catalogue,
+.vue-saisie #inventaire,
+.vue-saisie #ventes,
+.vue-saisie #sauvegarde {
+  display: none;
+}
+
+.vue-catalogue #vue-ensemble,
+.vue-catalogue #finance,
+.vue-catalogue #saisie,
+.vue-catalogue #inventaire,
+.vue-catalogue #ventes,
+.vue-catalogue #sauvegarde {
+  display: none;
+}
+
+.vue-inventaire #vue-ensemble,
+.vue-inventaire #finance,
+.vue-inventaire #saisie,
+.vue-inventaire #catalogue,
+.vue-inventaire #ventes,
+.vue-inventaire #sauvegarde {
+  display: none;
+}
+
+.vue-ventes #vue-ensemble,
+.vue-ventes #finance,
+.vue-ventes #saisie,
+.vue-ventes #catalogue,
+.vue-ventes #inventaire,
+.vue-ventes #sauvegarde {
+  display: none;
+}
+
+.vue-sauvegarde #vue-ensemble,
+.vue-sauvegarde #finance,
+.vue-sauvegarde #saisie,
+.vue-sauvegarde #catalogue,
+.vue-sauvegarde #inventaire,
+.vue-sauvegarde #ventes {
+  display: none;
+}
