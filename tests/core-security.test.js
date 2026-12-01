@@ -4,12 +4,38 @@ import { validerEtat } from "../core/validation.js";
 import { creerEpave } from "../core/epaves.js";
 import { creerPiece } from "../core/pieces.js";
 import { vendrePiece } from "../ventes/ventes.js";
+import { chargerDonnees, sauvegarderDonnees } from "../data/storage.js";
 
 const ISO = "2026-11-30T12:00:00.000Z";
 const fixture = () => ({
   epaves: [{ id: "e1", marque: "Toyota", modele: "Yaris", annee: 2019, prixAchat: 1000, dateAchat: ISO }],
   pieces: [{ id: "p1", nom: "Alternateur", epaveId: "e1", prixVente: 100, emplacement: "A1", etat: "bon", photoUrl: "", seuilCritique: 0, statut: "en stock", dateAjout: ISO }],
   ventes: [], clients: [],
+});
+
+describe("persistance locale", () => {
+  it("sauvegarde puis recharge un état valide", async () => {
+    const store = new Map();
+    global.window = { localStorage: {
+      getItem: (key) => store.get(key) ?? null,
+      setItem: (key, value) => store.set(key, value),
+    } };
+    const etat = fixture();
+    await sauvegarderDonnees(etat);
+    assert.deepEqual(await chargerDonnees(), etat);
+    delete global.window;
+  });
+
+  it("refuse de charger un JSON local corrompu sans l'effacer", async () => {
+    const store = new Map([["pieces-detachees:v1", "{not-json"]]);
+    global.window = { localStorage: {
+      getItem: (key) => store.get(key) ?? null,
+      setItem: (key, value) => store.set(key, value),
+    } };
+    await assert.rejects(() => chargerDonnees(), /données locales sont illisibles/);
+    assert.equal(store.get("pieces-detachees:v1"), "{not-json");
+    delete global.window;
+  });
 });
 
 describe("noyau sécurisé", () => {
