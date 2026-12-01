@@ -69,6 +69,7 @@ export default function PageAccueil() {
   const [stockagePersistant, setStockagePersistant] = useState(null);
   const [quotaStockage, setQuotaStockage] = useState(null);
   const [depenseEnEdition, setDepenseEnEdition] = useState(null);
+  const [venteEnEdition, setVenteEnEdition] = useState(null);
   const donneesRef = useRef(donnees);
 
   useEffect(() => {
@@ -225,6 +226,56 @@ export default function PageAccueil() {
     setDonnees((etat) => ({ ...etat, depenses: (etat.depenses || []).filter((ligne) => ligne.id !== depense.id) }));
     if (depenseEnEdition?.id === depense.id) setDepenseEnEdition(null);
     setSauvegarde("Dépense supprimée");
+  }
+  function corrigerVente(e) {
+    e.preventDefault();
+    const valeurs = new FormData(e.currentTarget);
+    const prixVente = Number(valeurs.get("prixVente"));
+    const dateSaisie = String(valeurs.get("dateVente") || "");
+    if (!Number.isFinite(prixVente) || prixVente < 0 || prixVente > 1_000_000_000 || Math.round(prixVente * 100) !== prixVente * 100) {
+      setErreur("Le prix de vente doit être valide et limité à deux décimales.");
+      return;
+    }
+    if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(dateSaisie) || Number.isNaN(Date.parse(dateSaisie + "T12:00:00.000Z"))) {
+      setErreur("Choisissez une date de vente valide.");
+      return;
+    }
+    const dateVente = new Date(dateSaisie + "T12:00:00.000Z").toISOString();
+    const vente = { ...venteEnEdition, dateVente, prixVente, benefice: Math.round((prixVente - Number(venteEnEdition.cout)) * 100) / 100 };
+    const nouvelEtat = {
+      ...donnees,
+      ventes: donnees.ventes.map((ligne) => ligne.id === vente.id ? vente : ligne),
+      pieces: donnees.pieces.map((piece) => piece.id === vente.pieceId ? { ...piece, dateVente } : piece),
+    };
+    try {
+      validerEtat(nouvelEtat, { accepterMeta: false });
+      setDonnees(nouvelEtat);
+      setVenteEnEdition(null);
+      setErreur("");
+      setSauvegarde("Vente corrigée");
+    } catch (error) { setErreur(error.message || "La correction de la vente est invalide."); }
+  }
+  function annulerVente(vente) {
+    const piece = piecesParId[vente.pieceId];
+    if (!window.confirm(`Annuler la vente de « ${piece?.nom || "cette pièce"} » pour ${euro(vente.prixVente)} ? La pièce retournera en stock.`)) return;
+    const autresVentesClient = donnees.ventes.some((ligne) => ligne.id !== vente.id && ligne.clientId === vente.clientId);
+    const nouvelEtat = {
+      ...donnees,
+      ventes: donnees.ventes.filter((ligne) => ligne.id !== vente.id),
+      pieces: donnees.pieces.map((ligne) => {
+        if (ligne.id !== vente.pieceId) return ligne;
+        const { dateVente, ...pieceEnStock } = ligne;
+        return { ...pieceEnStock, statut: "en stock" };
+      }),
+      clients: autresVentesClient ? donnees.clients : donnees.clients.filter((client) => client.id !== vente.clientId),
+    };
+    try {
+      validerEtat(nouvelEtat, { accepterMeta: false });
+      setDonnees(nouvelEtat);
+      if (venteEnEdition?.id === vente.id) setVenteEnEdition(null);
+      setErreur("");
+      setSauvegarde("Vente annulée · pièce remise en stock");
+    } catch (error) { setErreur(error.message || "Impossible d’annuler cette vente."); }
   }
   function enregistrerVente(e) {
     e.preventDefault(); const form = e.currentTarget; const valeurs = new FormData(form);
@@ -503,7 +554,13 @@ export default function PageAccueil() {
       {donnees.pieces.length === 0 ? <div className="etat-vide"><strong>Votre inventaire est prêt à commencer.</strong><p>Ajoutez une épave puis créez sa première pièce.</p></div> : listePieces.length === 0 ? <p className="etat-vide">Aucune pièce ne correspond à ces filtres. Modifiez votre recherche ou réinitialisez les filtres.</p> : <div className="table-defilante table-responsive"><table><thead><tr><th>Référence</th><th>Pièce</th><th>Catégorie</th><th>Véhicule d’origine</th><th>Emplacement</th><th>Prix prévu</th><th>Statut</th></tr></thead><tbody>{listePieces.map((piece) => { const epave = epavesParId[piece.epaveId]; const alert = alertesStock.some((x) => x.id === piece.id); return <tr key={piece.id}><td data-label="Référence">{piece.reference || "—"}</td><td data-label="Pièce">{piece.nom}{alert && <span className="badge badge-alerte">Seuil critique</span>}</td><td data-label="Catégorie">{piece.categorie ? `${piece.categorie}${piece.rubrique ? " · " + piece.rubrique : ""}` : "—"}</td><td data-label="Véhicule d’origine">{epave ? `${epave.marque} ${epave.modele} ${epave.annee || ""}` : "Épave introuvable"}</td><td data-label="Emplacement">{piece.emplacement || "—"}</td><td data-label="Prix prévu">{euro(piece.prixVente)}</td><td data-label="Statut"><span className={`badge statut-${piece.statut.replaceAll(" ", "-")}`}>{piece.statut}</span></td></tr>; })}</tbody></table></div>}
     </section>
     <section id="ventes" className="panneau section-table"><div className="titre-section"><div><h2>Historique des ventes</h2><p className="aide">{ventesFiltrees.length} vente(s) affichée(s) · coordonnées client exclues des exports</p></div><div className="actions-ligne"><label className="filtre-periode">Période<select value={periode} onChange={(e) => setPeriode(e.target.value)}><option value="toutes">Toutes</option><option value="7">7 derniers jours</option><option value="30">30 derniers jours</option></select></label><button className="bouton secondaire" type="button" onClick={() => executer(() => exporterCSV("ventes.csv", [["Date","Pièce","Client","Prix de vente","Coût estimé à la vente","Bénéfice"], ...ventesFiltrees.map((vente) => [vente.dateVente,piecesParId[vente.pieceId]?.nom || "Pièce indisponible",vente.clientNom || clientsParId[vente.clientId]?.nom || "Client inconnu",vente.prixVente,vente.cout,vente.benefice])]))}>Exporter les ventes CSV</button></div></div>
-      {donnees.ventes.length === 0 ? <p className="etat-vide">Aucune vente pour le moment. Les ventes confirmées apparaîtront ici.</p> : ventesFiltrees.length === 0 ? <p className="etat-vide">Aucune vente sur cette période.</p> : <div className="table-defilante table-responsive"><table><thead><tr><th>Date</th><th>Pièce</th><th>Client</th><th>Vente</th><th>Coût estimé à la vente</th><th>Bénéfice</th></tr></thead><tbody>{ventesFiltrees.map((vente) => <tr key={vente.id}><td data-label="Date">{dateLisible(vente.dateVente)}</td><td data-label="Pièce">{piecesParId[vente.pieceId]?.nom || "Pièce introuvable"}</td><td data-label="Client">{vente.clientNom || clientsParId[vente.clientId]?.nom || "Client introuvable"}</td><td data-label="Vente">{euro(vente.prixVente)}</td><td data-label="Coût estimé à la vente">{euro(vente.cout)}</td><td data-label="Bénéfice">{euro(vente.benefice)}</td></tr>)}</tbody></table></div>}
+      {venteEnEdition && <form className="finance-form-depense" onSubmit={corrigerVente}>
+        <strong>Corriger la vente de {piecesParId[venteEnEdition.pieceId]?.nom || "la pièce"}</strong>
+        <label>Date de vente<input name="dateVente" type="date" defaultValue={venteEnEdition.dateVente.slice(0, 10)} required /></label>
+        <label>Prix de vente (€)<input name="prixVente" type="number" min="0" max="1000000000" step="0.01" defaultValue={venteEnEdition.prixVente} required /></label>
+        <div className="actions-ligne"><button className="bouton principal" type="submit">Enregistrer la correction</button><button className="bouton secondaire" type="button" onClick={() => setVenteEnEdition(null)}>Annuler</button></div>
+      </form>}
+      {donnees.ventes.length === 0 ? <p className="etat-vide">Aucune vente pour le moment. Les ventes confirmées apparaîtront ici.</p> : ventesFiltrees.length === 0 ? <p className="etat-vide">Aucune vente sur cette période.</p> : <div className="table-defilante table-responsive"><table><thead><tr><th>Date</th><th>Pièce</th><th>Client</th><th>Vente</th><th>Coût estimé à la vente</th><th>Bénéfice</th><th>Actions</th></tr></thead><tbody>{ventesFiltrees.map((vente) => <tr key={vente.id}><td data-label="Date">{dateLisible(vente.dateVente)}</td><td data-label="Pièce">{piecesParId[vente.pieceId]?.nom || "Pièce introuvable"}</td><td data-label="Client">{vente.clientNom || clientsParId[vente.clientId]?.nom || "Client introuvable"}</td><td data-label="Vente">{euro(vente.prixVente)}</td><td data-label="Coût estimé à la vente">{euro(vente.cout)}</td><td data-label="Bénéfice">{euro(vente.benefice)}</td><td data-label="Actions"><div className="actions-ligne"><button className="bouton secondaire" type="button" onClick={() => { setVenteEnEdition(vente); document.getElementById("ventes")?.scrollIntoView({ behavior: "smooth" }); }}>Modifier</button><button className="bouton secondaire" type="button" onClick={() => annulerVente(vente)}>Annuler la vente</button></div></td></tr>)}</tbody></table></div>}
     </section>
     <section id="sauvegarde" className="panneau sauvegarde"><div><h2>Restaurer une sauvegarde</h2><p className="aide">Fichier limité à 100 Mo, intégralement validé avant remplacement des données locales.</p></div><label className="bouton secondaire bouton-fichier">Importer un JSON<input type="file" accept="application/json,.json" onChange={importerJSON} /></label></section>
     <footer className="pied-page">Les informations sont conservées dans ce navigateur uniquement. Pour synchroniser plusieurs appareils, une API sécurisée et une base de données seront nécessaires.</footer>
