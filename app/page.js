@@ -85,7 +85,13 @@ export default function PageAccueil() {
   const clientsParId = useMemo(() => Object.fromEntries(donnees.clients.map((x) => [x.id, x])), [donnees.clients]);
   const piecesEnStock = donnees.pieces.filter((x) => x.statut === "en stock");
   const enAttente = donnees.pieces.filter((x) => x.statut === "réservé").length;
-  const alertesStock = piecesEnStock.filter((piece) => Number(piece.seuilCritique) > 0 && piecesEnStock.filter((x) => x.epaveId === piece.epaveId).length <= Number(piece.seuilCritique));
+  const stockParEpave = piecesEnStock.reduce((compteur, piece) => {
+    compteur.set(piece.epaveId, (compteur.get(piece.epaveId) || 0) + 1);
+    return compteur;
+  }, new Map());
+  const alertesStock = piecesEnStock.filter(
+    (piece) => Number(piece.seuilCritique) > 0 && (stockParEpave.get(piece.epaveId) || 0) <= Number(piece.seuilCritique)
+  );
   const capital = donnees.epaves.reduce((t, x) => t + Number(x.prixAchat || 0), 0);
   const ca = donnees.ventes.reduce((t, x) => t + Number(x.prixVente || 0), 0);
   const benefice = donnees.ventes.reduce((t, x) => t + Number(x.benefice || 0), 0);
