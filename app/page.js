@@ -251,7 +251,10 @@ export default function PageAccueil() {
 
   const scrollTo = (id) => {
     setMenuOpen(false);
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+    const cible = document.getElementById(id);
+    const detailsParent = cible?.closest("details");
+    if (detailsParent) detailsParent.open = true;
+    cible?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
   function exporterRapportFinancier() {
     const lignes = [
@@ -337,23 +340,23 @@ export default function PageAccueil() {
       </div>
       <details className="conseil-discret"><summary>Un conseil pour bien commencer</summary><p>Vous pouvez remplir les informations complémentaires et ajouter les photos plus tard. Pensez à exporter régulièrement une sauvegarde JSON pour garder une copie de vos données hors du navigateur.</p></details>
     </section></details>
-    <section id="vue-ensemble" className="indicateurs" aria-label="Indicateurs d’activité">
+    <section id="vue-ensemble" className="indicateurs" aria-label="Indicateurs essentiels">
+      <article className="carte-indicateur"><span>Chiffre d’affaires</span><strong>{euro(finance.chiffreAffaires)}</strong><small>{finance.nombreVentes} vente(s)</small></article>
+      <article className="carte-indicateur"><span>Résultat net estimé</span><strong>{euro(finance.resultatNet)}</strong><small>Après dépenses saisies</small></article>
+      <article className="carte-indicateur"><span>Pièces disponibles</span><strong>{piecesEnStock.length}</strong><small>{enAttente} réservée(s)</small></article>
       <article className="carte-indicateur"><span>Capital investi</span><strong>{euro(capital)}</strong><small>{donnees.epaves.length} véhicule(s) acquis</small></article>
-      <article className="carte-indicateur"><span>Chiffre d’affaires</span><strong>{euro(ca)}</strong><small>{donnees.ventes.length} vente(s) enregistrée(s)</small></article>
-      <article className="carte-indicateur"><span>Bénéfice brut estimé</span><strong>{euro(benefice)}</strong><small>Marge moyenne : {new Intl.NumberFormat("fr-FR", { style: "percent", maximumFractionDigits: 1 }).format(marge)}</small></article>
-      <article className="carte-indicateur"><span>Pièces disponibles</span><strong>{piecesEnStock.length}</strong><small>{enAttente} réservée(s) · {alertesStock.length} alerte(s) stock</small></article>
     </section>
     <section id="finance" className="finance-terminal" aria-labelledby="titre-finance">
       <div className="finance-entete"><div><p className="finance-surtitre">MIMO CAR · ANALYTICS</p><h2 id="titre-finance">Centre financier</h2><p>Votre activité en un regard, à partir des ventes et acquisitions enregistrées.</p></div>
         <div className="finance-commandes"><label className="finance-selecteur">Période d’analyse<select value={periodeFinance} onChange={(e) => setPeriodeFinance(e.target.value)}><option value="6">6 derniers mois</option><option value="12">12 derniers mois</option><option value="24">24 derniers mois</option></select></label><button className="finance-export" type="button" onClick={() => executer(() => exporterRapportFinancier(), "Rapport financier exporté")}>↓ Exporter le rapport CSV</button></div>
       </div>
+      <details className="finance-details"><summary>Voir les chiffres et analyses détaillés</summary>
       <div className="finance-kpis">
         <article className="finance-kpi finance-kpi-principal"><span>Chiffre d’affaires</span><strong>{euro(finance.chiffreAffaires)}</strong><small>{finance.nombreVentes} vente(s)</small><i>CA</i></article>
         <article className="finance-kpi"><span>Résultat net estimé</span><strong className={finance.resultatNet >= 0 ? "finance-positif" : "finance-negatif"}>{euro(finance.resultatNet)}</strong><small>Après dépenses saisies</small></article>
         <article className="finance-kpi"><span>Pièces disponibles</span><strong>{finance.nombrePiecesEnStock}</strong><small>{finance.nombrePiecesReservees} réservée(s)</small></article>
         <article className="finance-kpi"><span>Capital investi</span><strong>{euro(finance.capitalAchats)}</strong><small>{finance.nombreVehicules} véhicule(s)</small></article>
       </div>
-      <details className="finance-details"><summary>Ouvrir les analyses et outils financiers</summary>
       <div className="finance-grille-principale">
         <article className="finance-panel finance-panel-graphique"><div className="finance-panel-entete"><div><span className="finance-surtitre">TENDANCE</span><h3>Revenus & rentabilité</h3><p>Comparaison mensuelle en euros</p></div><span className="finance-live-dot">Données locales</span></div>
           {finance.evolution.some((ligne) => ligne.ventes > 0) ? <GraphiqueFinancier donnees={finance.evolution} /> : <div className="finance-graphique-vide"><span>⌁</span><strong>La courbe apparaîtra avec vos premières ventes</strong><small>Enregistrez une vente pour commencer à suivre votre évolution.</small></div>}
