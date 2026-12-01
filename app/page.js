@@ -61,6 +61,7 @@ export default function PageAccueil() {
   const [periode, setPeriode] = useState("toutes");
   const [periodeFinance, setPeriodeFinance] = useState("6");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuVisible, setMenuVisible] = useState(true);
   const [categoriePiece, setCategoriePiece] = useState("Moteur");
   const [vehiculeSelectionneId, setVehiculeSelectionneId] = useState(null);
   const [pieceSelectionneeId, setPieceSelectionneeId] = useState(null);
@@ -83,6 +84,25 @@ export default function PageAccueil() {
     } catch { /* Le navigateur peut ne pas prendre en charge BroadcastChannel. */ }
     return () => { window.removeEventListener("storage", detecterModificationExterne); canal?.close(); };
   }, []);
+
+  useEffect(() => {
+    let dernierScroll = window.scrollY;
+    let animationEnCours = false;
+    const suivreDefilement = () => {
+      if (animationEnCours) return;
+      animationEnCours = true;
+      window.requestAnimationFrame(() => {
+        const actuel = window.scrollY;
+        const ecart = actuel - dernierScroll;
+        if (menuOpen || actuel < 80 || ecart < -4) setMenuVisible(true);
+        else if (ecart > 5 && actuel > 140) setMenuVisible(false);
+        dernierScroll = actuel;
+        animationEnCours = false;
+      });
+    };
+    window.addEventListener("scroll", suivreDefilement, { passive: true });
+    return () => window.removeEventListener("scroll", suivreDefilement);
+  }, [menuOpen]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -276,7 +296,7 @@ export default function PageAccueil() {
 
   return <main className="conteneur">
     {/* Bouton hamburger flottant */}
-    <button className="fab-hamburger" onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu" aria-expanded={menuOpen} aria-controls="menu-navigation">
+    <button className={`fab-hamburger ${menuVisible || menuOpen ? "" : "masque"}`} onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu" aria-expanded={menuOpen} aria-controls="menu-navigation">
       <span /><span /><span />
     </button>
 
@@ -284,7 +304,7 @@ export default function PageAccueil() {
     {menuOpen && <div className="menu-overlay" onClick={() => setMenuOpen(false)} />}
     <aside id="menu-navigation" className={`menu-lateral ${menuOpen ? "ouvert" : ""}`} aria-hidden={!menuOpen} inert={!menuOpen}>
       <div className="menu-header">
-        <h3>Navigation</h3>
+        <div className="menu-marque"><span className="menu-marque-icone">MC</span><div><h3>Mimo Car</h3><small>ESPACE DE GESTION</small></div></div>
         <button className="bouton-fermer" onClick={() => setMenuOpen(false)} aria-label="Fermer le menu">×</button>
       </div>
       <nav className="menu-nav">
@@ -294,6 +314,7 @@ export default function PageAccueil() {
         <button onClick={() => scrollTo("inventaire")}>Inventaire</button>
         <button onClick={() => scrollTo("ventes")}>Ventes</button>
         <button onClick={() => scrollTo("finance")}>Finance & comptabilité</button>
+        <button onClick={() => scrollTo("journal-depenses")}>Journal des dépenses</button>
         <button onClick={() => scrollTo("sauvegarde")}>Sauvegarde</button>
       </nav>
     </aside>
@@ -303,7 +324,7 @@ export default function PageAccueil() {
     {erreur && <p className="message-erreur" role="alert">{erreur}</p>}
     {(quotaStockage?.quota && quotaStockage?.utilise !== null ? quotaStockage.utilise / quotaStockage.quota >= 0.85 : tailleStockage >= SEUIL_AVERTISSEMENT_OCTETS) && <aside className="alerte-stock" role="alert"><strong>Espace de stockage navigateur bientôt saturé.</strong> {quotaStockage?.quota ? `Le navigateur indique ${Math.round((quotaStockage.utilise / quotaStockage.quota) * 100)} % de l’espace du site utilisé.` : `Les données de l’application occupent environ ${tailleStockageKo} Ko.`} Exportez une sauvegarde JSON sur un autre support. Aucune donnée ne sera supprimée automatiquement.</aside>}
     {conflitStockage && <aside className="alerte-stock" role="alert"><strong>Autre onglet détecté.</strong> Les données ont changé ailleurs. La sauvegarde automatique est suspendue. Si cet onglet contient des modifications à conserver, exportez d’abord une sauvegarde JSON, puis rechargez la page pour récupérer les dernières données. <button className="bouton secondaire" type="button" onClick={() => window.location.reload()}>Recharger les données</button></aside>}
-    <section className="parcours-guidage" aria-labelledby="titre-parcours">
+    <details className="parcours-replie"><summary>Afficher le guide de démarrage</summary><section className="parcours-guidage" aria-labelledby="titre-parcours">
       <div className="parcours-entete">
         <div><p className="surtitre">Guide de démarrage</p><h2 id="titre-parcours">Votre activité, étape par étape</h2><p>Un chemin simple pour organiser votre stock, même lors de votre première utilisation.</p></div>
         <span className="parcours-avancement">{[donnees.epaves.length > 0, donnees.pieces.length > 0, donnees.pieces.length > 0, donnees.ventes.length > 0].filter(Boolean).length}/4 étapes</span>
@@ -315,7 +336,7 @@ export default function PageAccueil() {
         <button type="button" className={donnees.ventes.length ? "etape-parcours terminee" : "etape-parcours"} onClick={() => scrollTo("formulaire-vente")}><span className="etape-numero">{donnees.ventes.length ? "✓" : "4"}</span><span><strong>Enregistrer une vente</strong><small>La pièce vendue passe dans l’historique.</small></span><span className="etape-fleche">›</span></button>
       </div>
       <details className="conseil-discret"><summary>Un conseil pour bien commencer</summary><p>Vous pouvez remplir les informations complémentaires et ajouter les photos plus tard. Pensez à exporter régulièrement une sauvegarde JSON pour garder une copie de vos données hors du navigateur.</p></details>
-    </section>
+    </section></details>
     <section id="vue-ensemble" className="indicateurs" aria-label="Indicateurs d’activité">
       <article className="carte-indicateur"><span>Capital investi</span><strong>{euro(capital)}</strong><small>{donnees.epaves.length} véhicule(s) acquis</small></article>
       <article className="carte-indicateur"><span>Chiffre d’affaires</span><strong>{euro(ca)}</strong><small>{donnees.ventes.length} vente(s) enregistrée(s)</small></article>
@@ -327,13 +348,12 @@ export default function PageAccueil() {
         <div className="finance-commandes"><label className="finance-selecteur">Période d’analyse<select value={periodeFinance} onChange={(e) => setPeriodeFinance(e.target.value)}><option value="6">6 derniers mois</option><option value="12">12 derniers mois</option><option value="24">24 derniers mois</option></select></label><button className="finance-export" type="button" onClick={() => executer(() => exporterRapportFinancier(), "Rapport financier exporté")}>↓ Exporter le rapport CSV</button></div>
       </div>
       <div className="finance-kpis">
-        <article className="finance-kpi finance-kpi-principal"><span>Chiffre d’affaires cumulé</span><strong>{euro(finance.chiffreAffaires)}</strong><small>{finance.nombreVentes} vente(s) confirmée(s)</small><i>CA</i></article>
-        <article className="finance-kpi"><span>Bénéfice brut réalisé</span><strong className={finance.beneficeRealise >= 0 ? "finance-positif" : "finance-negatif"}>{euro(finance.beneficeRealise)}</strong><small>Marge brute : {pourcentage(finance.tauxMarge)}</small></article>
-        <article className="finance-kpi"><span>Dépenses annexes</span><strong>{euro(finance.totalDepenses)}</strong><small>{finance.nombreDepenses} dépense(s) enregistrée(s)</small></article>
-        <article className="finance-kpi"><span>Résultat net après dépenses</span><strong className={finance.resultatNet >= 0 ? "finance-positif" : "finance-negatif"}>{euro(finance.resultatNet)}</strong><small>Bénéfice brut moins frais saisis</small></article>
-        <article className="finance-kpi"><span>Achats véhicules</span><strong>{euro(finance.capitalAchats)}</strong><small>{finance.nombreVehicules} véhicule(s) acquis</small></article>
-        <article className="finance-kpi"><span>Valeur de vente du stock</span><strong>{euro(finance.valeurStock)}</strong><small>{finance.nombrePiecesEnStock} pièce(s) disponibles</small></article>
+        <article className="finance-kpi finance-kpi-principal"><span>Chiffre d’affaires</span><strong>{euro(finance.chiffreAffaires)}</strong><small>{finance.nombreVentes} vente(s)</small><i>CA</i></article>
+        <article className="finance-kpi"><span>Résultat net estimé</span><strong className={finance.resultatNet >= 0 ? "finance-positif" : "finance-negatif"}>{euro(finance.resultatNet)}</strong><small>Après dépenses saisies</small></article>
+        <article className="finance-kpi"><span>Pièces disponibles</span><strong>{finance.nombrePiecesEnStock}</strong><small>{finance.nombrePiecesReservees} réservée(s)</small></article>
+        <article className="finance-kpi"><span>Capital investi</span><strong>{euro(finance.capitalAchats)}</strong><small>{finance.nombreVehicules} véhicule(s)</small></article>
       </div>
+      <details className="finance-details"><summary>Ouvrir les analyses et outils financiers</summary>
       <div className="finance-grille-principale">
         <article className="finance-panel finance-panel-graphique"><div className="finance-panel-entete"><div><span className="finance-surtitre">TENDANCE</span><h3>Revenus & rentabilité</h3><p>Comparaison mensuelle en euros</p></div><span className="finance-live-dot">Données locales</span></div>
           {finance.evolution.some((ligne) => ligne.ventes > 0) ? <GraphiqueFinancier donnees={finance.evolution} /> : <div className="finance-graphique-vide"><span>⌁</span><strong>La courbe apparaîtra avec vos premières ventes</strong><small>Enregistrez une vente pour commencer à suivre votre évolution.</small></div>}
@@ -357,7 +377,6 @@ export default function PageAccueil() {
         {finance.ventesRecentes.length ? <div className="finance-table-wrap"><table className="finance-table"><thead><tr><th>Date</th><th>Pièce</th><th>Véhicule donneur</th><th>Vente</th><th>Coût réparti</th><th>Résultat brut</th></tr></thead><tbody>{finance.ventesRecentes.map((vente) => { const piece = piecesParId[vente.pieceId]; const epave = piece ? epavesParId[piece.epaveId] : null; return <tr key={vente.id}><td>{dateLisible(vente.dateVente)}</td><td>{piece?.nom || "Pièce inconnue"}</td><td>{epave ? epave.marque + " " + epave.modele : "—"}</td><td>{euro(vente.prixVente)}</td><td>{euro(vente.cout)}</td><td className={Number(vente.benefice) >= 0 ? "finance-positif" : "finance-negatif"}>{euro(vente.benefice)}</td></tr>; })}</tbody></table></div> : <p className="finance-vide">Aucune opération enregistrée pour le moment.</p>}
       </article>
       <p className="finance-note"><strong>Transparence du calcul :</strong> le résultat net présenté ici correspond au bénéfice brut enregistré sur les ventes moins les dépenses saisies dans ce journal. Le coût des véhicules reste réparti selon la méthode actuelle. La TVA, les charges sociales et fiscales, les impayés et les dates réelles d’encaissement ne sont pas suivis : ce tableau de pilotage ne remplace pas une comptabilité certifiée.</p>
-    </section>
     <section id="journal-depenses" className="finance-panel finance-journal-depenses">
       <div className="finance-panel-entete"><div><span className="finance-surtitre">SUIVI DES CHARGES</span><h3>Journal des dépenses</h3><p>Enregistrez les frais réels pour suivre le résultat de votre activité</p></div><span className="finance-compteur">{finance.nombreDepenses} opération(s)</span></div>
       <div className="finance-depenses-resume">
@@ -379,7 +398,7 @@ export default function PageAccueil() {
         {(donnees.depenses || []).slice().sort((a,b) => b.date.localeCompare(a.date)).slice(0,30).map((depense) => { const vehicule = epavesParId[depense.epaveId]; return <tr key={depense.id}><td>{dateLisible(depense.date)}</td><td>{depense.categorie}</td><td>{depense.description}</td><td>{depense.fournisseur || "—"}</td><td>{vehicule ? vehicule.marque + " " + vehicule.modele : "Général"}</td><td className="finance-negatif">− {euro(depense.montant)}</td></tr>; })}
       </tbody></table>{!(donnees.depenses || []).length && <p className="finance-vide">Aucune dépense enregistrée. Ajoutez vos premiers frais ci-dessus pour obtenir une vision du résultat net.</p>}</div>
       <p className="finance-note">Les dépenses sont conservées uniquement dans ce navigateur et incluses dans la sauvegarde JSON. Saisissez ici les frais qui ne sont pas déjà inclus dans le coût réparti des ventes, afin d’éviter un double comptage. Les montants sont saisis tels quels ; aucune TVA déductible ou récupération fiscale n’est calculée.</p>
-    </section>
+    </section></details>
     {alertesStock.length > 0 && <aside className="alerte-stock" aria-live="polite"><strong>À surveiller :</strong> {alertesStock.length} pièce(s) sous le seuil critique configuré.</aside>}
     <section id="saisie" className="grille-formulaires">
       <article id="formulaire-vehicule" className="panneau panneau-saisie"><div className="entete-formulaire"><span className="icone-formulaire">01</span><div><h2>Nouveau véhicule donneur</h2><p>Identité du véhicule et galerie photo</p></div></div><p className="astuce-formulaire"><strong>Pour débuter :</strong> marque, modèle et prix d’achat suffisent. Les autres informations sont facultatives et pourront être complétées plus tard.</p><form onSubmit={ajouterEpave} className="formulaire"><div className="grille-champs"><label>Marque<input name="marque" maxLength="80" placeholder="Ex. Renault" required /></label><label>Modèle<input name="modele" maxLength="100" placeholder="Ex. Clio IV" required /></label><label>Année<input name="annee" type="number" min="1900" max="2100" placeholder="Ex. 2017" /></label><label>Immatriculation<input name="immatriculation" maxLength="20" placeholder="Ex. AB-123-CD" /></label><label>Numéro VIN<input name="vin" maxLength="40" placeholder="Numéro de châssis" /></label><label>Motorisation<input name="motorisation" maxLength="80" placeholder="Ex. 1.5 dCi 110 ch" /></label><label>Carburant<select name="carburant" defaultValue=""><option value="">Non renseigné</option><option>Diesel</option><option>Essence</option><option>Hybride</option><option>Électrique</option><option>GPL</option><option>Bioéthanol E85</option></select></label><label>Boîte de vitesses<select name="boite" defaultValue=""><option value="">Non renseignée</option><option>Manuelle</option><option>Automatique</option><option>Robotisée</option><option>CVT</option></select></label><label>Kilométrage<input name="kilometrage" type="number" min="0" max="10000000" step="1" placeholder="Ex. 145000" /></label><label>Prix d’achat (€)<input name="prixAchat" type="number" min="0" max="1000000000" step="0.01" placeholder="0,00" required /></label></div><div className="bloc-photos"><div><strong>Photos du véhicule</strong><small>Jusqu’à 6 photos · JPG, PNG ou WEBP · 2 Mo maximum chacune</small></div><div className="grille-photos">{Array.from({length:6},(_,i)=><label className="champ-photo" key={i}><span>＋</span><b>Photo {i+1}</b><input name={"photoVehicule"+(i+1)} type="file" accept="image/jpeg,image/png,image/webp" /></label>)}</div></div><button className="bouton principal" type="submit">Enregistrer le véhicule donneur</button></form></article>
