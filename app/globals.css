@@ -409,3 +409,43 @@ tbody tr:hover{background:#f5f9f6}
 .finance-categories-depenses b{color:#e6f4eb;font-variant-numeric:tabular-nums}
 @media(max-width:850px){.finance-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.finance-form-depense{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.finance-depenses-resume{grid-template-columns:1fr}.finance-form-depense{grid-template-columns:1fr}.finance-form-depense button{width:100%}}
+
+
+/* Navigation compacte et tableau de bord épuré */
+.fab-hamburger{position:fixed;left:16px;top:18px;z-index:1100;width:38px;height:38px;border:1px solid #47725d;border-radius:12px;background:rgba(17,43,32,.94);box-shadow:0 6px 20px #10271d26;backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;gap:4px;transition:opacity .22s ease,transform .22s ease,background .2s ease,box-shadow .2s ease}
+.fab-hamburger span{width:15px;height:1.8px;background:#e6f4eb;border-radius:4px}
+.fab-hamburger:hover{width:38px;background:#1d563d;box-shadow:0 8px 22px #10271d38;transform:translateY(-1px)}
+.fab-hamburger.masque{opacity:0;pointer-events:none;transform:translate(-12px,-8px)}
+.menu-overlay{z-index:1190;background:rgba(5,15,11,.58);backdrop-filter:blur(5px)}
+.menu-lateral{z-index:1200;width:min(286px,84vw);padding:20px 14px 18px;background:linear-gradient(165deg,#10251d 0%,#0b1915 100%);border-right:1px solid #29483a;box-shadow:18px 0 55px #02090670;color:#edf6f0}
+.menu-header{padding:4px 8px 18px;border-bottom:1px solid #ffffff16}
+.menu-marque{display:flex;align-items:center;gap:11px}
+.menu-marque-icone{display:grid;place-items:center;width:39px;height:39px;border:1px solid #397455;border-radius:12px;background:linear-gradient(145deg,#1d6746,#123d2c);color:#9df0bd;font-size:.82rem;font-weight:900;letter-spacing:-.05em}
+.menu-marque>div{display:grid;gap:3px}
+.menu-header .menu-marque h3{margin:0;color:#f1f8f3;font-size:1.04rem;letter-spacing:-.025em}
+.menu-marque small{color:#7e9e8a;font-size:.56rem;font-weight:800;letter-spacing:.16em}
+.menu-header .bouton-fermer{display:grid;place-items:center;width:32px;height:32px;border:1px solid #ffffff18;border-radius:9px;color:#c3d6ca;font-size:1.45rem;transition:background .18s ease,color .18s ease}
+.menu-header .bouton-fermer:hover{background:#ffffff12;color:white}
+.menu-nav{gap:4px;padding:15px 0}
+.menu-nav button{position:relative;display:flex;align-items:center;min-height:43px;padding:10px 12px;border:1px solid transparent;border-radius:10px;color:#c3d4ca;font-size:.86rem;font-weight:600;letter-spacing:0;text-align:left;transition:background .18s ease,color .18s ease,border-color .18s ease}
+.menu-nav button:before{width:5px;height:5px;margin-right:11px;border-radius:50%;background:#60816e;content:"";transition:background .18s ease,box-shadow .18s ease}
+.menu-nav button:hover{border-color:#315642;background:#18382a;color:#f3fff7}
+.menu-nav button:hover:before{background:#72e3a5;box-shadow:0 0 9px #72e3a577}
+.parcours-replie{margin:14px 0 4px;padding:0 2px;color:#65796c}
+.parcours-replie>summary,.finance-details>summary{display:flex;align-items:center;gap:9px;width:max-content;max-width:100%;padding:10px 13px;border:1px solid #dfe9e2;border-radius:10px;background:#f8fbf9;color:#45634f;font-size:.78rem;font-weight:750;cursor:pointer;list-style:none;transition:background .18s ease,border-color .18s ease}
+.parcours-replie>summary::-webkit-details-marker,.finance-details>summary::-webkit-details-marker{display:none}
+.parcours-replie>summary:after,.finance-details>summary:after{content:"＋";color:#27734f;font-size:1rem}
+.parcours-replie[open]>summary:after,.finance-details[open]>summary:after{content:"−"}
+.parcours-replie>summary:hover,.finance-details>summary:hover{border-color:#b9d5c3;background:#eff7f1}
+.parcours-replie .parcours-guidage{margin-top:10px}
+.finance-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+.finance-details{margin:0 0 14px}
+.finance-details>summary{border-color:#2b5742;background:#12271f;color:#c8e5d3}
+.finance-details>summary:after{color:#75e3a5}
+.finance-details>summary:hover{border-color:#4d916b;background:#17382a}
+.finance-details[open]>summary{margin-bottom:14px}
+.finance-details .finance-grille-principale{margin-top:0}
+.finance-terminal{scroll-margin-top:18px}
+#journal-depenses,#saisie,#catalogue,#inventaire,#ventes,#sauvegarde{scroll-margin-top:22px}
+@media(max-width:850px){.finance-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.fab-hamburger{left:12px;top:12px;width:36px;height:36px}.fab-hamburger:hover{width:36px}.menu-lateral{width:min(280px,86vw);padding:16px 12px}.menu-nav button{min-height:42px;font-size:.84rem}.finance-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
