@@ -29,7 +29,7 @@ export function vendrePiece(etat, { pieceId, client = {} } = {}) {
   const prixVente = Number(piece.prixVente);
   if (!Number.isFinite(prixVente) || prixVente < 0 || prixVente > 1_000_000_000) throw new Error("Le prix de vente est invalide.");
   const dateVente = new Date().toISOString();
-  const vente = { id: globalThis.crypto.randomUUID(), pieceId: piece.id, clientId: clientExistant.id, dateVente, prixVente, cout, benefice: Math.round((prixVente - cout) * 100) / 100 };
+  const vente = { id: globalThis.crypto.randomUUID(), pieceId: piece.id, clientId: clientExistant.id, clientNom: nomClient, dateVente, prixVente, cout, benefice: Math.round((prixVente - cout) * 100) / 100 };
   const resultat = { ...etat, pieces: pieces.map((element) => element.id === piece.id ? { ...element, statut: "vendu", dateVente } : element), ventes: [...etat.ventes, vente], clients };
   validerEtat(resultat, { accepterMeta: false });
   return resultat;
