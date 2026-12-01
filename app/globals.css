@@ -173,3 +173,8 @@ tbody tr:hover{background:#f5f9f6}
 .champ-photo:focus-within{outline:3px solid #176b5233;outline-offset:2px}
 @media(max-width:900px){.grille-formulaires{grid-template-columns:1fr 1fr}.grille-formulaires>.panneau:last-child{grid-column:1/-1}}
 @media(max-width:620px){.grille-formulaires{grid-template-columns:1fr}.grille-formulaires>.panneau:last-child{grid-column:auto}.grille-champs{grid-template-columns:1fr}.grille-photos{grid-template-columns:repeat(2,minmax(0,1fr))}.grille-photos-piece{grid-template-columns:repeat(2,minmax(0,1fr))}.panneau-saisie{padding:17px}}
+
+.mini-galerie{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:7px 10px;background:#f5f8f6}
+.mini-galerie img{width:100%;height:58px;object-fit:cover;border-radius:7px;border:1px solid #e1e8e3}
+.mini-photo-piece{float:left;width:42px;height:38px;object-fit:cover;margin:0 9px 5px 0;border:1px solid #e1e8e3;border-radius:7px}
+.piece-catalogue-nom small{clear:both}
