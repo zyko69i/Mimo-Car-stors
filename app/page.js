@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { chargerDonnees, sauvegarderDonnees, CLE_STOCKAGE } from "../data/storage";
+import { chargerDonnees, sauvegarderDonnees, CLE_STOCKAGE, estimerTailleStockage, SEUIL_AVERTISSEMENT_OCTETS } from "../data/storage";
 import { validerEtat } from "../core/validation";
 import { creerEpave } from "../core/epaves";
 import { creerPiece } from "../core/pieces";
@@ -110,6 +110,8 @@ export default function PageAccueil() {
     finally { input.value = ""; }
   }
 
+  const tailleStockage = useMemo(() => estimerTailleStockage(donnees), [donnees]);
+  const tailleStockageKo = (tailleStockage / 1024).toLocaleString("fr-FR", { maximumFractionDigits: 0 });
   const epavesParId = useMemo(() => Object.fromEntries(donnees.epaves.map((x) => [x.id, x])), [donnees.epaves]);
   const piecesParId = useMemo(() => Object.fromEntries(donnees.pieces.map((x) => [x.id, x])), [donnees.pieces]);
   const clientsParId = useMemo(() => Object.fromEntries(donnees.clients.map((x) => [x.id, x])), [donnees.clients]);
@@ -170,9 +172,10 @@ export default function PageAccueil() {
       </nav>
     </aside>
 
-    <header className="entete"><div><p className="surtitre">Centre de pilotage · Gestion d’activité</p><h1>Mimouni Car Store</h1><p className="sous-titre">Une vue claire de vos véhicules, pièces et ventes.</p></div><div className="actions-entete"><span className="etat-sauvegarde" role="status">● {sauvegarde}</span><button className="bouton secondaire" type="button" onClick={() => executer(() => exporterSauvegardeJSON(donnees))}>Exporter la sauvegarde</button></div></header>
+    <header className="entete"><div><p className="surtitre">Centre de pilotage · Gestion d’activité</p><h1>Mimouni Car Store</h1><p className="sous-titre">Une vue claire de vos véhicules, pièces et ventes.</p></div><div className="actions-entete"><span className="etat-sauvegarde" role="status">● {sauvegarde}</span><span className="etat-sauvegarde">Données locales : {tailleStockageKo} Ko</span><button className="bouton secondaire" type="button" onClick={() => executer(() => exporterSauvegardeJSON(donnees))}>Exporter la sauvegarde</button></div></header>
 
     {erreur && <p className="message-erreur" role="alert">{erreur}</p>}
+    {tailleStockage >= SEUIL_AVERTISSEMENT_OCTETS && <aside className="alerte-stock" role="alert"><strong>Stockage local volumineux ({tailleStockageKo} Ko).</strong> Le quota varie selon le navigateur et peut être atteint. Exportez une sauvegarde JSON sur un autre support. Aucune donnée ne sera supprimée automatiquement.</aside>}
     {conflitStockage && <aside className="alerte-stock" role="alert"><strong>Autre onglet détecté.</strong> Les données ont changé ailleurs. La sauvegarde automatique est suspendue. Si cet onglet contient des modifications à conserver, exportez d’abord une sauvegarde JSON, puis rechargez la page pour récupérer les dernières données. <button className="bouton secondaire" type="button" onClick={() => window.location.reload()}>Recharger les données</button></aside>}
     <section id="vue-ensemble" className="indicateurs" aria-label="Indicateurs d’activité">
       <article className="carte-indicateur"><span>Capital investi</span><strong>{euro(capital)}</strong><small>{donnees.epaves.length} véhicule(s) acquis</small></article>
