@@ -90,9 +90,10 @@ export default function PageAccueil() {
   const ca = donnees.ventes.reduce((t, x) => t + Number(x.prixVente || 0), 0);
   const benefice = donnees.ventes.reduce((t, x) => t + Number(x.benefice || 0), 0);
   const marge = ca > 0 ? benefice / ca : 0;
+  const rechercheNormalisee = recherche.trim().toLocaleLowerCase("fr-FR");
   const listePieces = donnees.pieces.filter((piece) => {
     const epave = epavesParId[piece.epaveId] || {};
-    const q = recherche.trim().toLocaleLowerCase("fr-FR");
+    const q = rechercheNormalisee;
     const matches = !q || [piece.nom, piece.emplacement, epave.marque, epave.modele].some((v) => String(v || "").toLocaleLowerCase("fr-FR").includes(q));
     return matches && (filtreStatut === "tous" || piece.statut === filtreStatut) && (filtreEpave === "toutes" || piece.epaveId === filtreEpave);
   }).sort((a, b) => tri === "nom" ? a.nom.localeCompare(b.nom, "fr") : tri === "prix" ? b.prixVente - a.prixVente : tri === "ancien" ? a.dateAjout.localeCompare(b.dateAjout) : b.dateAjout.localeCompare(a.dateAjout));
