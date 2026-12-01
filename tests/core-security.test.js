@@ -5,6 +5,7 @@ import { creerEpave } from "../core/epaves.js";
 import { creerPiece } from "../core/pieces.js";
 import { vendrePiece } from "../ventes/ventes.js";
 import { chargerDonnees, sauvegarderDonnees, estimerTailleStockage, SEUIL_AVERTISSEMENT_OCTETS } from "../data/storage.js";
+import { genererPDF } from "../core/export.js";
 
 const ISO = "2026-11-30T12:00:00.000Z";
 const fixture = () => ({
@@ -162,5 +163,23 @@ describe("noyau sécurisé", () => {
     assert.throws(() => creerEpave({ marque: "Toyota", modele: "Yaris", prixAchat: Infinity }), /prix d’achat/);
     assert.throws(() => creerPiece({ nom: "Alternateur", epaveId: "e1", prixVente: -1 }), /prix de vente/);
     assert.throws(() => creerPiece({ nom: "Alternateur", epaveId: "e1", photoUrl: "javascript:alert(1)" }), /http/i);
+  });
+});
+
+
+describe("exports PDF", () => {
+  it("génère un PDF valide et répartit les longues listes sur plusieurs pages", () => {
+    const pdf = genererPDF(["Inventaire du stock", "Véhicule Renault Clio"]);
+    const texte = new TextDecoder().decode(pdf);
+    assert.ok(texte.startsWith("%PDF-1.4"));
+    assert.match(texte, /\/Type \/Catalog/);
+    assert.match(texte, /xref/);
+    const multiPage = new TextDecoder().decode(genererPDF(Array.from({ length: 120 }, (_, i) => "Ligne " + i)));
+    assert.match(multiPage, /\/Count 3/);
+    assert.match(multiPage, /%%EOF$/);
+  });
+
+  it("refuse un contenu PDF non textuel", () => {
+    assert.throws(() => genererPDF([null]), /PDF invalide/);
   });
 });
