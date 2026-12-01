@@ -47,8 +47,8 @@ function assertShape(item, type, index) {
     for (const key of ["emplacement", "etat"]) text(item[key], key, { required: false, max: 120 });
     text(item.photoUrl, "Lien photo", { required: false, max: 2048 });
     if (item.reference !== undefined) text(item.reference, "Référence de pièce", { max: 40 });
-    if (item.categorie !== undefined) text(item.categorie, "Catégorie de pièce", { max: 80 });
-    if (item.rubrique !== undefined) text(item.rubrique, "Rubrique de pièce", { max: 80 });
+    if (item.categorie !== undefined) text(item.categorie, "Catégorie de pièce", { required: false, max: 80 });
+    if (item.rubrique !== undefined) text(item.rubrique, "Rubrique de pièce", { required: false, max: 80 });
     for (const key of ["referenceConstructeur", "fabricant", "compatibilite", "notes"]) if (item[key] !== undefined) text(item[key], key, { required: false, max: 120 });
     if (item.photos !== undefined) validerPhotos(item.photos, "Photos de la pièce", 4);
     if (item.photoUrl) { let url; try { url = new URL(item.photoUrl); } catch { fail("Lien photo invalide."); } if (!["http:", "https:"].includes(url.protocol)) fail("Le lien photo doit utiliser HTTP ou HTTPS."); }
