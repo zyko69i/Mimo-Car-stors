@@ -180,6 +180,6 @@ describe("exports PDF", () => {
   });
 
   it("refuse un contenu PDF non textuel", () => {
-    assert.throws(() => genererPDF([null]), /PDF invalide/);
+    assert.throws(() => genererPDF([null]), /contenu PDF est invalide/);
   });
 });
