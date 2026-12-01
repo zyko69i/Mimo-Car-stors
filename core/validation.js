@@ -94,6 +94,8 @@ export function validerEtat(donnees, { accepterMeta = true } = {}) {
     }
   }
   for (const piece of donnees.pieces) if (!epaves.has(piece.epaveId)) fail(`Épave introuvable pour la pièce « ${piece.nom} ».`);
+  const referencesPieces = new Set();
+  for (const piece of donnees.pieces) { if (piece.reference) { if (referencesPieces.has(piece.reference)) fail("Une référence de pièce est utilisée plusieurs fois."); referencesPieces.add(piece.reference); } }
   const ventesPieces = new Set();
   for (const vente of donnees.ventes) {
     const piece = pieces.get(vente.pieceId);
