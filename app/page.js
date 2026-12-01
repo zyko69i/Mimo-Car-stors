@@ -7,9 +7,10 @@ import { creerEpave } from "../core/epaves";
 import { creerPiece } from "../core/pieces";
 import { vendrePiece } from "../ventes/ventes";
 import { calculerIndicateursFinanciers } from "../core/finance";
+import { creerDepense, CATEGORIES_DEPENSES } from "../core/depenses";
 import { exporterCSV, exporterSauvegardeJSON, exporterPDFVehicules, exporterPDFPieces, exporterPDFFichePiece, LIMITE_SAUVEGARDE_OCTETS } from "../core/export";
 
-const VIDE = { epaves: [], pieces: [], ventes: [], clients: [] };
+const VIDE = { epaves: [], pieces: [], ventes: [], clients: [], depenses: [] };
 const CATEGORIES_PIECES = {
   "Moteur": ["Bloc moteur", "Culasse", "Turbo", "Injection", "Admission", "Accessoires moteur"],
   "Boîte et transmission": ["Boîte de vitesses", "Embrayage", "Cardan", "Pont et différentiel"],
@@ -159,6 +160,25 @@ export default function PageAccueil() {
     try { const photos = await lirePhotos(form, "photoPiece", 4); const piece = creerPiece({ nom: valeurs.get("nom"), epaveId: valeurs.get("epaveId"), prixVente: valeurs.get("prixVente"), emplacement: valeurs.get("emplacement"), etat: valeurs.get("etat"), photoUrl: valeurs.get("photoUrl"), seuilCritique: valeurs.get("seuilCritique"), categorie: valeurs.get("categorie"), rubrique: valeurs.get("rubrique"), referenceConstructeur: valeurs.get("referenceConstructeur"), fabricant: valeurs.get("fabricant"), compatibilite: valeurs.get("compatibilite"), notes: valeurs.get("notes"), photos }); if (!donnees.epaves.some((epave) => epave.id === piece.epaveId)) throw new Error("Le véhicule donneur sélectionné est introuvable."); setDonnees((etat) => ({ ...etat, pieces: [...etat.pieces, piece] })); form.reset(); setCategoriePiece("Moteur"); setErreur(""); }
     catch (error) { setErreur(error.message || "Vérifiez les champs saisis."); }
   }
+  function enregistrerDepense(e) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const valeurs = new FormData(form);
+    try {
+      const depense = creerDepense({
+        date: valeurs.get("date"),
+        categorie: valeurs.get("categorie"),
+        montant: valeurs.get("montant"),
+        description: valeurs.get("description"),
+        fournisseur: valeurs.get("fournisseur"),
+        epaveId: valeurs.get("epaveId"),
+      });
+      if (depense.epaveId && !donnees.epaves.some((epave) => epave.id === depense.epaveId)) throw new Error("Le véhicule associé est introuvable.");
+      setDonnees((etat) => ({ ...etat, depenses: [...(etat.depenses || []), depense] }));
+      form.reset();
+      setErreur("");
+    } catch (error) { setErreur(error.message || "Vérifiez les champs de la dépense."); }
+  }
   function enregistrerVente(e) {
     e.preventDefault(); const form = e.currentTarget; const valeurs = new FormData(form);
     try { const nouvelEtat = vendrePiece(donnees, { pieceId: valeurs.get("pieceId"), client: { nom: valeurs.get("clientNom"), email: valeurs.get("clientEmail"), telephone: valeurs.get("clientTelephone") } }); setDonnees(nouvelEtat); form.reset(); setErreur(""); }
@@ -219,6 +239,8 @@ export default function PageAccueil() {
       ["Indicateur", "Montant / valeur"],
       ["Chiffre d’affaires cumulé (€)", finance.chiffreAffaires],
       ["Bénéfice brut réalisé (€)", finance.beneficeRealise],
+      ["Dépenses enregistrées (€)", finance.totalDepenses],
+      ["Résultat net après dépenses (€)", finance.resultatNet],
       ["Coût de revient des ventes (€)", finance.coutRevientVendu],
       ["Marge brute (%)", (finance.tauxMarge * 100).toFixed(2)],
       ["Achats véhicules (€)", finance.capitalAchats],
@@ -304,7 +326,7 @@ export default function PageAccueil() {
       <div className="finance-kpis">
         <article className="finance-kpi finance-kpi-principal"><span>Chiffre d’affaires cumulé</span><strong>{euro(finance.chiffreAffaires)}</strong><small>{finance.nombreVentes} vente(s) confirmée(s)</small><i>CA</i></article>
         <article className="finance-kpi"><span>Bénéfice brut réalisé</span><strong className={finance.beneficeRealise >= 0 ? "finance-positif" : "finance-negatif"}>{euro(finance.beneficeRealise)}</strong><small>Marge brute : {pourcentage(finance.tauxMarge)}</small></article>
-        <article className="finance-kpi"><span>Achats véhicules</span><strong>{euro(finance.capitalAchats)}</strong><small>{finance.nombreVehicules} véhicule(s) acquis</small></article>
+        <article className="finance-kpi"><span>Dépenses annexes</span><strong>{euro(finance.totalDepenses)}</strong><small>{finance.nombreDepenses} dépense(s) enregistrée(s)</small></article>\n        <article className="finance-kpi"><span>Résultat net après dépenses</span><strong className={finance.resultatNet >= 0 ? "finance-positif" : "finance-negatif"}>{euro(finance.resultatNet)}</strong><small>Bénéfice brut moins frais saisis</small></article>\n        <article className="finance-kpi"><span>Achats véhicules</span><strong>{euro(finance.capitalAchats)}</strong><small>{finance.nombreVehicules} véhicule(s) acquis</small></article>
         <article className="finance-kpi"><span>Valeur de vente du stock</span><strong>{euro(finance.valeurStock)}</strong><small>{finance.nombrePiecesEnStock} pièce(s) disponibles</small></article>
       </div>
       <div className="finance-grille-principale">
@@ -329,7 +351,29 @@ export default function PageAccueil() {
       <article className="finance-panel finance-transactions"><div className="finance-panel-entete"><div><span className="finance-surtitre">JOURNAL</span><h3>Dernières opérations</h3><p>Les six dernières ventes enregistrées</p></div><span className="finance-compteur">{finance.nombreVentes} au total</span></div>
         {finance.ventesRecentes.length ? <div className="finance-table-wrap"><table className="finance-table"><thead><tr><th>Date</th><th>Pièce</th><th>Véhicule donneur</th><th>Vente</th><th>Coût réparti</th><th>Résultat brut</th></tr></thead><tbody>{finance.ventesRecentes.map((vente) => { const piece = piecesParId[vente.pieceId]; const epave = piece ? epavesParId[piece.epaveId] : null; return <tr key={vente.id}><td>{dateLisible(vente.dateVente)}</td><td>{piece?.nom || "Pièce inconnue"}</td><td>{epave ? epave.marque + " " + epave.modele : "—"}</td><td>{euro(vente.prixVente)}</td><td>{euro(vente.cout)}</td><td className={Number(vente.benefice) >= 0 ? "finance-positif" : "finance-negatif"}>{euro(vente.benefice)}</td></tr>; })}</tbody></table></div> : <p className="finance-vide">Aucune opération enregistrée pour le moment.</p>}
       </article>
-      <p className="finance-note"><strong>Transparence du calcul :</strong> le bénéfice affiché reprend le coût réparti enregistré lors de chaque vente (prix d’achat du véhicule divisé par le nombre de pièces qui en proviennent). La valeur du stock et sa marge potentielle sont des estimations au prix de vente prévu. Les frais annexes, la TVA, les charges, les impayés et les dates réelles d’encaissement ne sont pas suivis dans les données actuelles : ces indicateurs ne remplacent pas une comptabilité certifiée.</p>
+      <p className="finance-note"><strong>Transparence du calcul :</strong> le résultat net présenté ici correspond au bénéfice brut enregistré sur les ventes moins les dépenses saisies dans ce journal. Le coût des véhicules reste réparti selon la méthode actuelle. La TVA, les charges sociales et fiscales, les impayés et les dates réelles d’encaissement ne sont pas suivis : ce tableau de pilotage ne remplace pas une comptabilité certifiée.</p>
+    </section>
+    <section id="journal-depenses" className="finance-panel finance-journal-depenses">
+      <div className="finance-panel-entete"><div><span className="finance-surtitre">SUIVI DES CHARGES</span><h3>Journal des dépenses</h3><p>Enregistrez les frais réels pour suivre le résultat de votre activité</p></div><span className="finance-compteur">{finance.nombreDepenses} opération(s)</span></div>
+      <div className="finance-depenses-resume">
+        <div><span>Total des dépenses</span><strong>{euro(finance.totalDepenses)}</strong></div>
+        <div><span>Résultat net calculé</span><strong className={finance.resultatNet >= 0 ? "finance-positif" : "finance-negatif"}>{euro(finance.resultatNet)}</strong></div>
+        <div><span>Nombre de dépenses</span><strong>{finance.nombreDepenses}</strong></div>
+      </div>
+      <form className="finance-form-depense" onSubmit={enregistrerDepense}>
+        <label>Date<input name="date" type="date" defaultValue={new Date().toISOString().slice(0,10)} required /></label>
+        <label>Catégorie<select name="categorie" defaultValue="Transport">{CATEGORIES_DEPENSES.map((categorie) => <option key={categorie}>{categorie}</option>)}</select></label>
+        <label>Montant TTC (€)<input name="montant" type="number" min="0.01" max="1000000000" step="0.01" placeholder="0,00" required /></label>
+        <label>Description<input name="description" maxLength="160" placeholder="Ex. transport du véhicule" required /></label>
+        <label>Fournisseur / bénéficiaire<input name="fournisseur" maxLength="120" placeholder="Nom du prestataire (facultatif)" /></label>
+        <label>Véhicule associé<select name="epaveId" defaultValue=""><option value="">Dépense générale</option>{donnees.epaves.map((epave) => <option key={epave.id} value={epave.id}>{epave.marque} {epave.modele}</option>)}</select></label>
+        <button className="bouton principal" type="submit">＋ Enregistrer la dépense</button>
+      </form>
+      {finance.depensesParCategorie.length > 0 && <div className="finance-categories-depenses"><strong>Répartition par catégorie</strong>{finance.depensesParCategorie.map((ligne) => <div key={ligne.categorie}><span>{ligne.categorie}</span><b>{euro(ligne.montant)}</b></div>)}</div>}
+      <div className="finance-table-wrap"><table className="finance-table"><thead><tr><th>Date</th><th>Catégorie</th><th>Description</th><th>Fournisseur</th><th>Véhicule</th><th>Montant</th></tr></thead><tbody>
+        {(donnees.depenses || []).slice().sort((a,b) => b.date.localeCompare(a.date)).slice(0,30).map((depense) => { const vehicule = epavesParId[depense.epaveId]; return <tr key={depense.id}><td>{dateLisible(depense.date)}</td><td>{depense.categorie}</td><td>{depense.description}</td><td>{depense.fournisseur || "—"}</td><td>{vehicule ? vehicule.marque + " " + vehicule.modele : "Général"}</td><td className="finance-negatif">− {euro(depense.montant)}</td></tr>; })}
+      </tbody></table>{!(donnees.depenses || []).length && <p className="finance-vide">Aucune dépense enregistrée. Ajoutez vos premiers frais ci-dessus pour obtenir une vision du résultat net.</p>}</div>
+      <p className="finance-note">Les dépenses sont conservées uniquement dans ce navigateur et incluses dans la sauvegarde JSON. Les montants sont saisis tels quels ; aucune TVA déductible ou récupération fiscale n’est calculée.</p>
     </section>
     {alertesStock.length > 0 && <aside className="alerte-stock" aria-live="polite"><strong>À surveiller :</strong> {alertesStock.length} pièce(s) sous le seuil critique configuré.</aside>}
     <section id="saisie" className="grille-formulaires">
