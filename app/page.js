@@ -378,7 +378,7 @@ export default function PageAccueil() {
       <div className="finance-table-wrap"><table className="finance-table"><thead><tr><th>Date</th><th>Catégorie</th><th>Description</th><th>Fournisseur</th><th>Véhicule</th><th>Montant</th></tr></thead><tbody>
         {(donnees.depenses || []).slice().sort((a,b) => b.date.localeCompare(a.date)).slice(0,30).map((depense) => { const vehicule = epavesParId[depense.epaveId]; return <tr key={depense.id}><td>{dateLisible(depense.date)}</td><td>{depense.categorie}</td><td>{depense.description}</td><td>{depense.fournisseur || "—"}</td><td>{vehicule ? vehicule.marque + " " + vehicule.modele : "Général"}</td><td className="finance-negatif">− {euro(depense.montant)}</td></tr>; })}
       </tbody></table>{!(donnees.depenses || []).length && <p className="finance-vide">Aucune dépense enregistrée. Ajoutez vos premiers frais ci-dessus pour obtenir une vision du résultat net.</p>}</div>
-      <p className="finance-note">Les dépenses sont conservées uniquement dans ce navigateur et incluses dans la sauvegarde JSON. Les montants sont saisis tels quels ; aucune TVA déductible ou récupération fiscale n’est calculée.</p>
+      <p className="finance-note">Les dépenses sont conservées uniquement dans ce navigateur et incluses dans la sauvegarde JSON. Saisissez ici les frais qui ne sont pas déjà inclus dans le coût réparti des ventes, afin d’éviter un double comptage. Les montants sont saisis tels quels ; aucune TVA déductible ou récupération fiscale n’est calculée.</p>
     </section>
     {alertesStock.length > 0 && <aside className="alerte-stock" aria-live="polite"><strong>À surveiller :</strong> {alertesStock.length} pièce(s) sous le seuil critique configuré.</aside>}
     <section id="saisie" className="grille-formulaires">
