@@ -9,6 +9,7 @@ export function calculerIndicateursFinanciers(donnees, nombreMois = 6, maintenan
   const epaves = Array.isArray(donnees?.epaves) ? donnees.epaves : [];
   const pieces = Array.isArray(donnees?.pieces) ? donnees.pieces : [];
   const ventes = Array.isArray(donnees?.ventes) ? donnees.ventes : [];
+  const depenses = Array.isArray(donnees?.depenses) ? donnees.depenses : [];
   const epavesParId = new Map(epaves.map((epave) => [epave.id, epave]));
   const piecesParId = new Map(pieces.map((piece) => [piece.id, piece]));
   const quantitesParEpave = new Map();
@@ -22,6 +23,13 @@ export function calculerIndicateursFinanciers(donnees, nombreMois = 6, maintenan
   const chiffreAffaires = arrondi(ventes.reduce((total, vente) => total + nombre(vente.prixVente), 0));
   const coutRevientVendu = arrondi(ventes.reduce((total, vente) => total + nombre(vente.cout), 0));
   const beneficeRealise = arrondi(ventes.reduce((total, vente) => total + nombre(vente.benefice), 0));
+  const totalDepenses = arrondi(depenses.reduce((total, depense) => total + nombre(depense.montant), 0));
+  const resultatNet = arrondi(beneficeRealise - totalDepenses);
+  const depensesParCategorie = [...depenses.reduce((groupes, depense) => {
+    const categorie = depense.categorie || "Autres";
+    groupes.set(categorie, (groupes.get(categorie) || 0) + nombre(depense.montant));
+    return groupes;
+  }, new Map())].map(([categorie, montant]) => ({ categorie, montant: arrondi(montant) })).sort((a, b) => b.montant - a.montant);
   const piecesEnStock = pieces.filter((piece) => piece.statut === "en stock");
   const piecesReservees = pieces.filter((piece) => piece.statut === "réservé");
   const valeurStock = arrondi(piecesEnStock.reduce((total, piece) => total + nombre(piece.prixVente), 0));
@@ -93,6 +101,10 @@ export function calculerIndicateursFinanciers(donnees, nombreMois = 6, maintenan
     chiffreAffaires,
     coutRevientVendu,
     beneficeRealise,
+    totalDepenses,
+    resultatNet,
+    depensesParCategorie,
+    nombreDepenses: depenses.length,
     tauxMarge,
     nombreVentes,
     panierMoyen,
