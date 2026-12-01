@@ -1,6 +1,7 @@
 import { validerEtat } from "../core/validation.js";
 
 const clean = (value, label, max) => { const text = String(value ?? "").trim(); if (!text || text.length > max) throw new Error(`${label} est obligatoire (maximum ${max} caractères).`); return text; };
+const normaliserTelephone = (value) => String(value ?? "").trim().replace(/\D/g, "");
 export function vendrePiece(etat, { pieceId, client = {} } = {}) {
   validerEtat(etat, { accepterMeta: false });
   const pieces = etat.pieces;
@@ -12,7 +13,12 @@ export function vendrePiece(etat, { pieceId, client = {} } = {}) {
   const telephone = String(client.telephone ?? "").trim();
   if (email.length > 254 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) throw new Error("L’adresse courriel est invalide.");
   if (telephone.length > 40 || (telephone && !/^[+\d().\s-]{5,40}$/.test(telephone))) throw new Error("Le numéro de téléphone est invalide.");
-  let clientExistant = etat.clients.find((element) => (email && element.email.toLowerCase() === email) || (telephone && element.telephone === telephone));
+  const telephoneNormalise = normaliserTelephone(telephone);
+  let clientExistant = etat.clients.find((element) => {
+    const emailIdentique = email && element.email.toLowerCase() === email;
+    const telephoneIdentique = telephoneNormalise && normaliserTelephone(element.telephone) === telephoneNormalise;
+    return emailIdentique || telephoneIdentique;
+  });
   const clients = [...etat.clients];
   if (!clientExistant) { clientExistant = { id: globalThis.crypto.randomUUID(), nom: nomClient, email, telephone, dateCreation: new Date().toISOString() }; clients.push(clientExistant); }
   else { clientExistant = { ...clientExistant, nom: nomClient, email: email || clientExistant.email, telephone: telephone || clientExistant.telephone }; clients[clients.findIndex((element) => element.id === clientExistant.id)] = clientExistant; }
