@@ -246,3 +246,5 @@ tbody tr:hover{background:#f5f9f6}
 .details-vehicule span{display:inline-flex;gap:5px;align-items:baseline;color:#607067;font-size:.76rem;overflow-wrap:anywhere}
 .details-vehicule b{color:#34483d;font-size:.72rem;text-transform:uppercase;letter-spacing:.035em}
 @media(max-width:620px){.details-vehicule{gap:8px}.details-vehicule span{max-width:100%;flex-wrap:wrap}.formulaire textarea{font-size:16px}}
+
+.piece-notes{display:block;margin-top:5px;padding:6px 8px;border-left:2px solid #b8cdbf;border-radius:0 6px 6px 0;background:#f7faf8;color:#66766d!important;white-space:normal;overflow-wrap:anywhere}
