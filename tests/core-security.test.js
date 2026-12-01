@@ -35,6 +35,22 @@ describe("persistance locale", () => {
     assert.equal(SEUIL_AVERTISSEMENT_OCTETS, 4 * 1024 * 1024);
   });
 
+  it("sérialise les sauvegardes concurrentes et conserve toujours la dernière version", async () => {
+    const store = new Map();
+    global.window = { localStorage: {
+      getItem: (key) => store.get(key) ?? null,
+      setItem: (key, value) => store.set(key, value),
+    } };
+    const premiere = fixture();
+    const derniere = fixture();
+    derniere.epaves[0].prixAchat = 2450;
+    const a = sauvegarderDonnees(premiere);
+    const b = sauvegarderDonnees(derniere);
+    await Promise.all([a, b]);
+    assert.equal((await chargerDonnees()).epaves[0].prixAchat, 2450);
+    delete global.window;
+  });
+
   it("signale un quota dépassé sans effacer les données existantes", async () => {
     const error = new Error("quota");
     error.name = "QuotaExceededError";
@@ -272,6 +288,21 @@ describe("tableau de bord financier", () => {
     assert.equal(peugeot.depenses, 20);
     assert.equal(peugeot.resultatNet, 80);
     assert.equal(resultat.resultatNet, 140);
+  });
+
+  it("inclut les véhicules sans vente dans la rentabilité et répartit les frais généraux", () => {
+    const donnees = {
+      epaves: [{ id: "e1", marque: "Renault", modele: "Clio", prixAchat: 1000 }, { id: "e2", marque: "Peugeot", modele: "208", prixAchat: 1000 }],
+      pieces: [], ventes: [], clients: [],
+      depenses: [
+        { id: "d1", date: ISO, categorie: "Transport", montant: 30, description: "Transport Clio", fournisseur: "", epaveId: "e1" },
+        { id: "d2", date: ISO, categorie: "Administratif", montant: 10, description: "Frais généraux", fournisseur: "", epaveId: "" },
+      ],
+    };
+    const resultat = calculerIndicateursFinanciers(donnees, 6, new Date("2026-12-01T12:00:00.000Z"));
+    assert.equal(resultat.performancesVehicules.length, 2);
+    assert.equal(resultat.performancesVehicules.reduce((somme, ligne) => somme + ligne.resultatNet, 0), -40);
+    assert.equal(resultat.resultatNet, -40);
   });
 
   it("gère un historique vide et ignore les ventes hors période", () => {
