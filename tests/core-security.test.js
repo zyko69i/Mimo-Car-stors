@@ -6,6 +6,7 @@ import { creerPiece } from "../core/pieces.js";
 import { vendrePiece } from "../ventes/ventes.js";
 import { chargerDonnees, sauvegarderDonnees, estimerTailleStockage, SEUIL_AVERTISSEMENT_OCTETS } from "../data/storage.js";
 import { genererPDF } from "../core/export.js";
+import { calculerIndicateursFinanciers } from "../core/finance.js";
 
 const ISO = "2026-11-30T12:00:00.000Z";
 const fixture = () => ({
@@ -181,5 +182,48 @@ describe("exports PDF", () => {
 
   it("refuse un contenu PDF non textuel", () => {
     assert.throws(() => genererPDF([null]), /contenu PDF est invalide/);
+  });
+});
+
+
+describe("tableau de bord financier", () => {
+  it("calcule le chiffre d’affaires, le bénéfice et la valeur du stock sans modifier les données", () => {
+    const donnees = {
+      epaves: [{ id: "e1", marque: "Renault", modele: "Clio", prixAchat: 1200 }],
+      pieces: [
+        { id: "p1", nom: "Alternateur", epaveId: "e1", categorie: "Électricité", prixVente: 500, statut: "vendu" },
+        { id: "p2", nom: "Démarreur", epaveId: "e1", categorie: "Électricité", prixVente: 250, statut: "en stock" },
+        { id: "p3", nom: "Phare", epaveId: "e1", categorie: "Éclairage", prixVente: 200, statut: "réservé" },
+      ],
+      ventes: [{ id: "v1", pieceId: "p1", dateVente: "2026-11-30T12:00:00.000Z", prixVente: 500, cout: 400, benefice: 100 }],
+      clients: [],
+    };
+    const avant = structuredClone(donnees);
+    const resultat = calculerIndicateursFinanciers(donnees, 6, new Date("2026-12-01T12:00:00.000Z"));
+    assert.equal(resultat.capitalAchats, 1200);
+    assert.equal(resultat.chiffreAffaires, 500);
+    assert.equal(resultat.beneficeRealise, 100);
+    assert.equal(resultat.tauxMarge, 0.2);
+    assert.equal(resultat.valeurStock, 250);
+    assert.equal(resultat.coutStockEstime, 400);
+    assert.equal(resultat.margePotentielleStock, -150);
+    assert.equal(resultat.nombrePiecesReservees, 1);
+    assert.equal(resultat.evolution.at(-1).revenu, 500);
+    assert.equal(resultat.performancesVehicules[0].nom, "Renault Clio");
+    assert.equal(resultat.performancesCategories[0].nom, "Électricité");
+    assert.deepEqual(donnees, avant, "le calcul financier ne doit pas modifier les données métier");
+  });
+
+  it("gère un historique vide et ignore les ventes hors période", () => {
+    const vide = calculerIndicateursFinanciers({ epaves: [], pieces: [], ventes: [], clients: [] }, 6, new Date("2026-12-01T12:00:00.000Z"));
+    assert.equal(vide.chiffreAffaires, 0);
+    assert.equal(vide.evolution.length, 6);
+    assert.equal(vide.evolution.reduce((somme, mois) => somme + mois.ventes, 0), 0);
+    const anciennes = calculerIndicateursFinanciers({
+      epaves: [], pieces: [{ id: "p1", nom: "Pièce", epaveId: "e1", statut: "vendu", prixVente: 20 }],
+      ventes: [{ id: "v1", pieceId: "p1", dateVente: "2024-01-01T12:00:00.000Z", prixVente: 20, cout: 5, benefice: 15 }],
+    }, 6, new Date("2026-12-01T12:00:00.000Z"));
+    assert.equal(anciennes.evolution.reduce((somme, mois) => somme + mois.ventes, 0), 0);
+    assert.equal(anciennes.chiffreAffaires, 20);
   });
 });
