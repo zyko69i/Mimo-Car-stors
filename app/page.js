@@ -311,7 +311,7 @@ export default function PageAccueil() {
         <button className="bouton-fermer" onClick={() => setMenuOpen(false)} aria-label="Fermer le menu">×</button>
       </div>
       <nav className="menu-nav">
-        <button onClick={() => scrollTo("vue-ensemble")}>Vue d’ensemble</button>
+        <button onClick={() => scrollTo("vue-ensemble")}>Tableau de bord</button>
         <button onClick={() => scrollTo("saisie")}>Saisie</button>
         <button onClick={() => scrollTo("catalogue")}>Catalogue de stock</button>
         <button onClick={() => scrollTo("inventaire")}>Inventaire</button>
@@ -344,7 +344,7 @@ export default function PageAccueil() {
       <article className="carte-indicateur"><span>Chiffre d’affaires</span><strong>{euro(finance.chiffreAffaires)}</strong><small>{finance.nombreVentes} vente(s)</small></article>
       <article className="carte-indicateur"><span>Résultat net estimé</span><strong>{euro(finance.resultatNet)}</strong><small>Après dépenses saisies</small></article>
       <article className="carte-indicateur"><span>Pièces disponibles</span><strong>{piecesEnStock.length}</strong><small>{enAttente} réservée(s)</small></article>
-      <article className="carte-indicateur"><span>Capital investi</span><strong>{euro(capital)}</strong><small>{donnees.epaves.length} véhicule(s) acquis</small></article>
+
     </section>
     <section id="finance" className="finance-terminal" aria-labelledby="titre-finance">
       <div className="finance-entete"><div><p className="finance-surtitre">MIMO CAR · ANALYTICS</p><h2 id="titre-finance">Centre financier</h2><p>Votre activité en un regard, à partir des ventes et acquisitions enregistrées.</p></div>
