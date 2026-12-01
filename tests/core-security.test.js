@@ -123,6 +123,16 @@ describe("noyau sécurisé", () => {
     assert.equal(seconde.clients.length, 1);
     assert.equal(seconde.ventes[1].clientId, seconde.ventes[0].clientId); assert.equal(seconde.ventes[0].clientNom, "Client");
   });
+  it("conserve les informations techniques complémentaires des véhicules et pièces", () => {
+    const epave = creerEpave({ marque: "Renault", modele: "Clio IV", annee: 2017, prixAchat: 1200, immatriculation: "AB-123-CD", vin: "VF1TEST1234567890", motorisation: "1.5 dCi 90", carburant: "Diesel", boite: "Manuelle", kilometrage: 145000 });
+    const piece = creerPiece({ nom: "Alternateur", epaveId: epave.id, referenceConstructeur: "ALT-12345", fabricant: "Valeo", compatibilite: "Clio IV 1.5 dCi", notes: "Testé, bon fonctionnement" });
+    const etat = { epaves: [epave], pieces: [piece], ventes: [], clients: [] };
+    assert.equal(validerEtat(etat).epaves[0].vin, "VF1TEST1234567890");
+    assert.equal(validerEtat(etat).pieces[0].referenceConstructeur, "ALT-12345");
+    assert.equal(piece.fabricant, "Valeo");
+    assert.equal(piece.notes, "Testé, bon fonctionnement");
+    assert.throws(() => creerEpave({ marque: "Renault", modele: "Clio", prixAchat: 10, kilometrage: -1 }), /kilométrage/i);
+  });
   it("crée correctement une pièce valide", () => {
     const piece = creerPiece({ nom: "Alternateur", epaveId: "e1", prixVente: 100, emplacement: "A1", seuilCritique: 2 });
     assert.equal(piece.statut, "en stock");
