@@ -14,11 +14,11 @@ export function vendrePiece(etat, { pieceId, client = {} } = {}) {
   if (email.length > 254 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) throw new Error("L’adresse courriel est invalide.");
   if (telephone.length > 40 || (telephone && !/^[+\d().\s-]{5,40}$/.test(telephone))) throw new Error("Le numéro de téléphone est invalide.");
   const telephoneNormalise = normaliserTelephone(telephone);
-  let clientExistant = etat.clients.find((element) => {
-    const emailIdentique = email && element.email.toLowerCase() === email;
-    const telephoneIdentique = telephoneNormalise && normaliserTelephone(element.telephone) === telephoneNormalise;
-    return emailIdentique || telephoneIdentique;
-  });
+  const clientsParEmail = email ? etat.clients.filter((element) => element.email.toLowerCase() === email) : [];
+  const clientsParTelephone = telephoneNormalise ? etat.clients.filter((element) => normaliserTelephone(element.telephone) === telephoneNormalise) : [];
+  const correspondances = new Map([...clientsParEmail, ...clientsParTelephone].map((element) => [element.id, element]));
+  if (correspondances.size > 1) throw new Error("Les coordonnées saisies correspondent à plusieurs clients existants. Vérifiez le courriel et le téléphone avant d’enregistrer la vente.");
+  const clientExistant = correspondances.values().next().value;
   const clients = [...etat.clients];
   if (!clientExistant) { clientExistant = { id: globalThis.crypto.randomUUID(), nom: nomClient, email, telephone, dateCreation: new Date().toISOString() }; clients.push(clientExistant); }
   else { clientExistant = { ...clientExistant, nom: nomClient, email: email || clientExistant.email, telephone: telephone || clientExistant.telephone }; clients[clients.findIndex((element) => element.id === clientExistant.id)] = clientExistant; }
