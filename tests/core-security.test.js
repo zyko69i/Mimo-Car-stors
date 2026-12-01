@@ -38,7 +38,13 @@ describe("noyau sécurisé", () => {
     assert.throws(() => vendrePiece(vendu, { pieceId: "p1", client: { nom: "Client" } }), /plus disponible/);
     assert.equal(initial.pieces[0].statut, "en stock", "l’état d’entrée doit rester immuable");
   });
-  it("crée correctement une pièce valide", () => {\n    const piece = creerPiece({ nom: "Alternateur", epaveId: "e1", prixVente: 100, emplacement: "A1", seuilCritique: 2 });\n    assert.equal(piece.statut, "en stock");\n    assert.equal(piece.epaveId, "e1");\n    assert.equal(piece.prixVente, 100);\n  });\n  it("refuse les entrées invalides pour les épaves et les pièces", () => {
+  it("crée correctement une pièce valide", () => {
+    const piece = creerPiece({ nom: "Alternateur", epaveId: "e1", prixVente: 100, emplacement: "A1", seuilCritique: 2 });
+    assert.equal(piece.statut, "en stock");
+    assert.equal(piece.epaveId, "e1");
+    assert.equal(piece.prixVente, 100);
+  });
+  it("refuse les entrées invalides pour les épaves et les pièces", () => {
     assert.throws(() => creerEpave({ marque: " ", modele: "Yaris", prixAchat: 10 }), /obligatoires/);
     assert.throws(() => creerEpave({ marque: "Toyota", modele: "Yaris", prixAchat: Infinity }), /prix d’achat/);
     assert.throws(() => creerPiece({ nom: "Alternateur", epaveId: "e1", prixVente: -1 }), /prix de vente/);
