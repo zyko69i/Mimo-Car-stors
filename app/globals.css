@@ -65,3 +65,63 @@ td{line-height:1.45}
  html{scroll-behavior:auto}
  *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
+/* Direction artistique : tableau de bord automobile premium */
+:root{--bg:#eef1ef;--surface:#fff;--text:#17211e;--muted:#697771;--line:#e1e7e3;--green:#176b52;--green-dark:#10513f;--copper:#c58b55;--radius-card:18px}
+body{background:linear-gradient(180deg,#e9eeeb 0,#f4f6f4 360px,#f4f6f4 100%);color:var(--text)}
+.conteneur{width:min(1320px,calc(100% - 48px));padding-top:34px}
+.entete{position:relative;isolation:isolate;overflow:hidden;min-height:205px;margin-bottom:22px;padding:30px 32px;align-items:flex-end;border:1px solid #263c34;border-radius:22px;background:radial-gradient(ellipse at 92% 10%,#2d5948 0,transparent 36%),linear-gradient(125deg,#14251f 0%,#1d352c 58%,#263f34 100%);box-shadow:0 16px 38px #152b221c}
+.entete:after{content:"";position:absolute;z-index:-1;right:5%;top:-85px;width:310px;height:310px;border:1px solid #ffffff12;border-radius:50%;box-shadow:0 0 0 28px #ffffff08,0 0 0 58px #ffffff05}
+.entete>div:first-child{max-width:560px}
+.entete h1{color:#fff;font-size:clamp(2.15rem,4vw,3.15rem);letter-spacing:-.055em}
+.entete .surtitre{color:#b8d8c8;letter-spacing:.16em}
+.entete .sous-titre{color:#c3d0ca;font-size:.98rem}
+.actions-entete{position:relative;z-index:1;align-items:flex-end;max-width:490px}
+.entete .etat-sauvegarde{color:#d5e0da;background:#ffffff0d;border:1px solid #ffffff18;border-radius:9px;padding:8px 10px}
+.entete .bouton.secondaire{border-color:#ffffff30;background:#fff;color:#17362a}
+.entete .bouton.secondaire:hover{background:#e8f2ed;border-color:#fff}
+.indicateurs{gap:16px;margin-bottom:22px}
+.carte-indicateur{position:relative;overflow:hidden;gap:11px;min-height:145px;padding:21px 22px;border:1px solid #e0e7e2;border-radius:17px;background:#fff;box-shadow:0 5px 18px #1a33270a}
+.carte-indicateur:before{content:"";position:absolute;left:0;top:0;width:100%;height:3px;background:linear-gradient(90deg,var(--green),#a9cbb9 75%,transparent)}
+.carte-indicateur span{font-size:.82rem;font-weight:700;letter-spacing:.015em;color:#68776f}
+.carte-indicateur strong{font-size:clamp(1.35rem,2.2vw,1.8rem);color:#1a3027;letter-spacing:-.045em}
+.carte-indicateur small{font-size:.78rem;color:#7a8781}
+.panneau{padding:24px;border:1px solid #e1e7e3;border-radius:18px;background:#fff;box-shadow:0 5px 20px #1934280a}
+.panneau h2{color:#20372d;font-size:1.16rem;letter-spacing:-.025em}
+.grille-formulaires .panneau h2{padding-bottom:13px;border-bottom:1px solid #edf1ee}
+.formulaire{gap:14px}
+.formulaire label,.filtres label,.filtre-periode{color:#42534a;font-size:.84rem;font-weight:700}
+.formulaire input,.formulaire select,.filtres input,.filtres select,.filtre-periode select{min-height:45px;border-color:#d6dfd9;border-radius:10px;background:#fbfcfb;transition:background .15s,border-color .15s,box-shadow .15s}
+.formulaire input:focus,.formulaire select:focus,.filtres input:focus,.filtres select:focus,.filtre-periode select:focus{background:#fff;border-color:#6b9b84;box-shadow:0 0 0 3px #176b5218}
+.bouton{min-height:44px;border-radius:10px;font-size:.87rem;letter-spacing:.005em}
+.bouton.principal{background:linear-gradient(135deg,#1d795d,#145b46);box-shadow:0 3px 8px #176b5226}
+.bouton.principal:hover{background:linear-gradient(135deg,#176b52,#104a39);box-shadow:0 5px 12px #176b5230}
+.bouton.secondaire{border-color:#dfe6e1;background:#f9fbf9;color:#34483d}
+.bouton.secondaire:hover{background:#edf4ef;border-color:#c8d8ce}
+.titre-section{align-items:center;margin-bottom:19px}
+.titre-section h2{font-size:1.25rem}
+.titre-section .aide,.sauvegarde .aide{color:#7a8780}
+.filtres{gap:13px;margin:17px 0}
+.table-defilante{border-color:#e1e8e3;border-radius:13px;background:#fff}
+table{border-collapse:separate;border-spacing:0}
+th{padding:14px 13px;background:#f3f6f4;color:#607067;font-size:.75rem;letter-spacing:.055em;text-transform:uppercase}
+td{padding:14px 13px;color:#34443c;font-size:.87rem}
+tbody tr:hover{background:#f5f9f6}
+.badge{padding:5px 10px;font-size:.72rem;letter-spacing:.01em}
+.badge-alerte{background:#fff1d9;color:#8b551b}
+.statut-en-stock{background:#e2f2e9;color:#176443}
+.statut-réservé{background:#fff1d9;color:#8b551b}
+.statut-vendu{background:#edf0f2;color:#56636d}
+.alerte-stock{border-color:#efd5ad;border-radius:12px;background:#fff8ec;color:#81531e;padding:14px 17px}
+.message-erreur{border-color:#f0caca;border-radius:12px;background:#fff5f4}
+.etat-vide{border-color:#d6e1da;border-radius:13px;background:#f8fbf9;padding:24px}
+.sauvegarde{gap:18px}
+.pied-page{margin-top:8px;padding:18px 4px 0;border-top:1px solid #e1e8e3;color:#7b8781;line-height:1.6}
+.fab-hamburger{left:16px;top:16px;background:#1a382c;box-shadow:0 5px 16px #132a201f}
+.fab-hamburger:hover{background:#24513e}
+.menu-lateral{border-right:1px solid #e1e8e3}
+.menu-header h3{color:#20372d}
+.menu-nav button{font-size:.96rem}
+.menu-nav button:hover{background:#eff5f1;color:#176b52}
+@media(max-width:900px){.conteneur{width:calc(100% - 36px)}.entete{min-height:0;padding:25px;align-items:flex-start}.actions-entete{max-width:none;justify-content:flex-start}}
+@media(max-width:620px){body{background:#f2f5f3}.conteneur{width:calc(100% - 24px);padding-top:70px;padding-bottom:28px}.entete{padding:23px 19px;border-radius:17px;gap:16px}.entete h1{font-size:2.1rem}.entete:after{right:-190px;top:-150px}.actions-entete{gap:8px}.entete .etat-sauvegarde{font-size:.76rem}.indicateurs{gap:10px}.carte-indicateur{min-height:125px;padding:16px;border-radius:14px}.panneau{padding:18px;border-radius:15px}.grille-formulaires .panneau h2{padding-bottom:11px}.titre-section{align-items:flex-start}.table-responsive tr{border-color:#e0e8e3;border-radius:13px;box-shadow:0 4px 12px #19342808}.table-responsive td{padding:11px 12px;line-height:1.5}.table-responsive td::before{font-size:.72rem;letter-spacing:.025em;text-transform:uppercase}.sauvegarde{padding:18px}.fab-hamburger{left:12px;top:12px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
