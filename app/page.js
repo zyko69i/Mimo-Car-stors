@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { chargerDonnees, sauvegarderDonnees, CLE_STOCKAGE, estimerTailleStockage, SEUIL_AVERTISSEMENT_OCTETS, demanderStockagePersistant, obtenirQuotaStockage } from "../data/storage";
+import { chargerDonnees, sauvegarderDonnees, CLE_STOCKAGE, ID_ONGLET, estimerTailleStockage, SEUIL_AVERTISSEMENT_OCTETS, demanderStockagePersistant, obtenirQuotaStockage } from "../data/storage";
 import { validerEtat } from "../core/validation";
 import { creerEpave } from "../core/epaves";
 import { creerPiece } from "../core/pieces";
@@ -40,7 +40,7 @@ export default function PageAccueil() {
     let canal;
     try {
       canal = new BroadcastChannel("mimouni-car-store-stockage");
-      canal.onmessage = (event) => { if (event.data?.cle === CLE_STOCKAGE) detecterModificationExterne({ key: CLE_STOCKAGE }); };
+      canal.onmessage = (event) => { if (event.data?.cle === CLE_STOCKAGE && event.data?.onglet !== ID_ONGLET) detecterModificationExterne({ key: CLE_STOCKAGE }); };
     } catch { /* Le navigateur peut ne pas prendre en charge BroadcastChannel. */ }
     return () => { window.removeEventListener("storage", detecterModificationExterne); canal?.close(); };
   }, []);
