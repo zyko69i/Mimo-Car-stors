@@ -64,6 +64,18 @@ describe("noyau sécurisé", () => {
     assert.throws(() => vendrePiece(vendu, { pieceId: "p1", client: { nom: "Client" } }), /plus disponible/);
     assert.equal(initial.pieces[0].statut, "en stock", "l’état d’entrée doit rester immuable");
   });
+  it("réutilise un client quand le téléphone est saisi avec une ponctuation différente", () => {
+    const initial = fixture();
+    const premiere = vendrePiece(initial, { pieceId: "p1", client: { nom: "Client", telephone: "06 12 34 56 78" } });
+    const piece2 = { ...fixture().pieces[0], id: "p2", nom: "Démarreur" };
+    const etat = {
+      ...premiere,
+      pieces: [...premiere.pieces, piece2],
+    };
+    const seconde = vendrePiece(etat, { pieceId: "p2", client: { nom: "Client", telephone: "0612345678" } });
+    assert.equal(seconde.clients.length, 1);
+    assert.equal(seconde.ventes[1].clientId, seconde.ventes[0].clientId);
+  });
   it("crée correctement une pièce valide", () => {
     const piece = creerPiece({ nom: "Alternateur", epaveId: "e1", prixVente: 100, emplacement: "A1", seuilCritique: 2 });
     assert.equal(piece.statut, "en stock");
