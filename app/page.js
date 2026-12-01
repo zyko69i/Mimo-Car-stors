@@ -326,7 +326,8 @@ export default function PageAccueil() {
       <div className="finance-kpis">
         <article className="finance-kpi finance-kpi-principal"><span>Chiffre d’affaires cumulé</span><strong>{euro(finance.chiffreAffaires)}</strong><small>{finance.nombreVentes} vente(s) confirmée(s)</small><i>CA</i></article>
         <article className="finance-kpi"><span>Bénéfice brut réalisé</span><strong className={finance.beneficeRealise >= 0 ? "finance-positif" : "finance-negatif"}>{euro(finance.beneficeRealise)}</strong><small>Marge brute : {pourcentage(finance.tauxMarge)}</small></article>
-        <article className="finance-kpi"><span>Dépenses annexes</span><strong>{euro(finance.totalDepenses)}</strong><small>{finance.nombreDepenses} dépense(s) enregistrée(s)</small></article>\n        <article className="finance-kpi"><span>Résultat net après dépenses</span><strong className={finance.resultatNet >= 0 ? "finance-positif" : "finance-negatif"}>{euro(finance.resultatNet)}</strong><small>Bénéfice brut moins frais saisis</small></article>\n        <article className="finance-kpi"><span>Achats véhicules</span><strong>{euro(finance.capitalAchats)}</strong><small>{finance.nombreVehicules} véhicule(s) acquis</small></article>
+        <article className="finance-kpi"><span>Dépenses annexes</span><strong>{euro(finance.totalDepenses)}</strong><small>{finance.nombreDepenses} dépense(s) enregistrée(s)</small></article>
+        <article className="finance-kpi"><span>Résultat net après dépenses</span><strong className={finance.resultatNet >= 0 ? "finance-positif" : "finance-negatif"}>{euro(finance.resultatNet)}</strong><small>Bénéfice brut moins frais saisis</small></article>\n        <article className="finance-kpi"><span>Achats véhicules</span><strong>{euro(finance.capitalAchats)}</strong><small>{finance.nombreVehicules} véhicule(s) acquis</small></article>
         <article className="finance-kpi"><span>Valeur de vente du stock</span><strong>{euro(finance.valeurStock)}</strong><small>{finance.nombrePiecesEnStock} pièce(s) disponibles</small></article>
       </div>
       <div className="finance-grille-principale">
@@ -361,7 +362,7 @@ export default function PageAccueil() {
         <div><span>Nombre de dépenses</span><strong>{finance.nombreDepenses}</strong></div>
       </div>
       <form className="finance-form-depense" onSubmit={enregistrerDepense}>
-        <label>Date<input name="date" type="date" defaultValue={new Date().toISOString().slice(0,10)} required /></label>
+        <label>Date<input name="date" type="date" defaultValue={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,10)} required /></label>
         <label>Catégorie<select name="categorie" defaultValue="Transport">{CATEGORIES_DEPENSES.map((categorie) => <option key={categorie}>{categorie}</option>)}</select></label>
         <label>Montant TTC (€)<input name="montant" type="number" min="0.01" max="1000000000" step="0.01" placeholder="0,00" required /></label>
         <label>Description<input name="description" maxLength="160" placeholder="Ex. transport du véhicule" required /></label>
