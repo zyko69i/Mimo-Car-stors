@@ -389,3 +389,23 @@ tbody tr:hover{background:#f5f9f6}
 .finance-note{margin:14px 2px 0;color:#82978c;font-size:.69rem;line-height:1.65}.finance-note strong{color:#b4c9bc}
 @media(max-width:1000px){.finance-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.finance-grille-principale{grid-template-columns:1fr}}
 @media(max-width:650px){.finance-terminal{padding:16px;margin:18px 0;border-radius:16px}.finance-entete{align-items:flex-start;flex-direction:column;gap:14px}.finance-entete h2{font-size:1.45rem}.finance-commandes{width:100%}.finance-selecteur{flex:1}.finance-selecteur select{width:100%;min-width:0}.finance-export{flex:1;min-height:40px}.finance-kpis{gap:8px}.finance-kpi{padding:12px;gap:6px}.finance-kpi>span{font-size:.66rem}.finance-kpi>strong{font-size:1.08rem}.finance-kpi>small{font-size:.63rem}.finance-grille-secondaire{grid-template-columns:1fr}.finance-panel{padding:14px}.finance-mini-stats{gap:5px}.finance-mini-stats>div{padding:8px 6px}.finance-mini-stats strong{font-size:.78rem}.finance-mini-stats span{font-size:.57rem}.finance-panel-entete h3{font-size:.94rem}.finance-graphique{min-height:140px}.finance-note{font-size:.65rem}}
+
+
+/* Journal de dépenses : saisie et lecture financière */
+.finance-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+.finance-journal-depenses{margin-top:12px}
+.finance-depenses-resume{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 16px}
+.finance-depenses-resume>div{display:grid;gap:6px;padding:13px 15px;border:1px solid #29483b;border-radius:11px;background:#0d1b17}
+.finance-depenses-resume span{color:#8fa99a;font-size:.68rem}
+.finance-depenses-resume strong{color:#f0f8f3;font-size:1.15rem;font-variant-numeric:tabular-nums}
+.finance-form-depense{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;padding:15px;border:1px solid #2a473b;border-radius:12px;background:#0d1b17}
+.finance-form-depense label{display:grid;gap:6px;color:#a8bdb1;font-size:.7rem;font-weight:650}
+.finance-form-depense input,.finance-form-depense select{width:100%;min-width:0;min-height:40px;padding:9px 10px;border:1px solid #365246;border-radius:8px;background:#14251f;color:#edf6f0;font:inherit}
+.finance-form-depense input:focus,.finance-form-depense select:focus{outline:2px solid #55d99a;outline-offset:1px}
+.finance-form-depense button{align-self:end;min-height:40px}
+.finance-categories-depenses{display:grid;gap:8px;margin:15px 0;padding:13px 15px;border:1px solid #29483b;border-radius:11px;background:#0d1b17}
+.finance-categories-depenses>strong{margin-bottom:3px;color:#dcece3;font-size:.76rem}
+.finance-categories-depenses>div{display:flex;justify-content:space-between;gap:12px;color:#91a99b;font-size:.72rem}
+.finance-categories-depenses b{color:#e6f4eb;font-variant-numeric:tabular-nums}
+@media(max-width:850px){.finance-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.finance-form-depense{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.finance-depenses-resume{grid-template-columns:1fr}.finance-form-depense{grid-template-columns:1fr}.finance-form-depense button{width:100%}}
