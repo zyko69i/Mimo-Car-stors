@@ -283,11 +283,16 @@ describe("tableau de bord financier", () => {
     const resultat = calculerIndicateursFinanciers(donnees, 6, new Date("2026-12-01T12:00:00.000Z"));
     const clio = resultat.performancesVehicules.find((x) => x.id === "e1");
     const peugeot = resultat.performancesVehicules.find((x) => x.id === "e2");
-    assert.equal(clio.depenses, 30);
-    assert.equal(clio.resultatNet, 70);
-    assert.equal(peugeot.depenses, 20);
-    assert.equal(peugeot.resultatNet, 80);
+    assert.equal(clio.depensesDirectes, 30);
+    assert.equal(clio.quotePartDepensesGenerales, 5);
+    assert.equal(clio.depenses, 35);
+    assert.equal(clio.resultatNet, 65);
+    assert.equal(peugeot.depensesDirectes, 20);
+    assert.equal(peugeot.quotePartDepensesGenerales, 5);
+    assert.equal(peugeot.depenses, 25);
+    assert.equal(peugeot.resultatNet, 75);
     assert.equal(resultat.resultatNet, 140);
+    assert.equal(resultat.performancesVehicules.reduce((somme, ligne) => somme + ligne.resultatNet, 0), resultat.resultatNet);
   });
 
   it("inclut les véhicules sans vente dans la rentabilité et répartit les frais généraux", () => {
