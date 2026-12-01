@@ -348,9 +348,10 @@ export default function PageAccueil() {
     </section>
     <section id="finance" className="finance-terminal" aria-labelledby="titre-finance">
       <div className="finance-entete"><div><p className="finance-surtitre">MIMO CAR · ANALYTICS</p><h2 id="titre-finance">Centre financier</h2><p>Votre activité en un regard, à partir des ventes et acquisitions enregistrées.</p></div>
-        <div className="finance-commandes"><label className="finance-selecteur">Période d’analyse<select value={periodeFinance} onChange={(e) => setPeriodeFinance(e.target.value)}><option value="6">6 derniers mois</option><option value="12">12 derniers mois</option><option value="24">24 derniers mois</option></select></label><button className="finance-export" type="button" onClick={() => executer(() => exporterRapportFinancier(), "Rapport financier exporté")}>↓ Exporter le rapport CSV</button></div>
+
       </div>
       <details className="finance-details"><summary>Voir les chiffres et analyses détaillés</summary>
+      <div className="finance-commandes"><label className="finance-selecteur">Période d’analyse<select value={periodeFinance} onChange={(e) => setPeriodeFinance(e.target.value)}><option value="6">6 derniers mois</option><option value="12">12 derniers mois</option><option value="24">24 derniers mois</option></select></label><button className="finance-export" type="button" onClick={() => executer(() => exporterRapportFinancier(), "Rapport financier exporté")}>↓ Exporter le rapport CSV</button></div>
       <div className="finance-kpis">
         <article className="finance-kpi finance-kpi-principal"><span>Chiffre d’affaires</span><strong>{euro(finance.chiffreAffaires)}</strong><small>{finance.nombreVentes} vente(s)</small><i>CA</i></article>
         <article className="finance-kpi"><span>Résultat net estimé</span><strong className={finance.resultatNet >= 0 ? "finance-positif" : "finance-negatif"}>{euro(finance.resultatNet)}</strong><small>Après dépenses saisies</small></article>
