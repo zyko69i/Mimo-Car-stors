@@ -1,8 +1,8 @@
 const LISTS = ["epaves", "pieces", "ventes", "clients"];
 const ROOT_KEYS = new Set([...LISTS, "version", "exporteLe"]);
 const SCHEMAS = {
-  epaves: { required: ["id", "marque", "modele", "annee", "prixAchat", "dateAchat"], allowed: ["id", "marque", "modele", "annee", "prixAchat", "dateAchat", "photos"] },
-  pieces: { required: ["id", "nom", "epaveId", "prixVente", "emplacement", "etat", "photoUrl", "seuilCritique", "statut", "dateAjout"], allowed: ["id", "nom", "epaveId", "prixVente", "emplacement", "etat", "photoUrl", "seuilCritique", "statut", "dateAjout", "dateVente", "reference", "categorie", "rubrique", "photos"] },
+  epaves: { required: ["id", "marque", "modele", "annee", "prixAchat", "dateAchat"], allowed: ["id", "marque", "modele", "annee", "prixAchat", "dateAchat", "photos", "immatriculation", "vin", "motorisation", "carburant", "boite", "kilometrage"] },
+  pieces: { required: ["id", "nom", "epaveId", "prixVente", "emplacement", "etat", "photoUrl", "seuilCritique", "statut", "dateAjout"], allowed: ["id", "nom", "epaveId", "prixVente", "emplacement", "etat", "photoUrl", "seuilCritique", "statut", "dateAjout", "dateVente", "reference", "categorie", "rubrique", "photos", "referenceConstructeur", "fabricant", "compatibilite", "notes"] },
   ventes: { required: ["id", "pieceId", "clientId", "dateVente", "prixVente", "cout", "benefice"], allowed: ["id", "pieceId", "clientId", "clientNom", "dateVente", "prixVente", "cout", "benefice"] },
   clients: { required: ["id", "nom", "email", "telephone", "dateCreation"], allowed: ["id", "nom", "email", "telephone", "dateCreation"] },
 };
@@ -39,6 +39,8 @@ function assertShape(item, type, index) {
     text(item.marque, "Marque", { max: 80 }); text(item.modele, "Modèle", { max: 100 });
     if (item.annee !== null && (!Number.isInteger(item.annee) || item.annee < 1900 || item.annee > 2100)) fail("Année d’épave invalide.");
     amount(item.prixAchat, "Prix d’achat"); date(item.dateAchat, "Date d’achat");
+    for (const key of ["immatriculation", "vin", "motorisation", "carburant", "boite"]) if (item[key] !== undefined) text(item[key], key, { required: false, max: key === "vin" ? 40 : key === "immatriculation" ? 20 : 80 });
+    if (item.kilometrage !== undefined && item.kilometrage !== null && (!Number.isInteger(item.kilometrage) || item.kilometrage < 0 || item.kilometrage > 10_000_000)) fail("Kilométrage du véhicule invalide.");
     if (item.photos !== undefined) validerPhotos(item.photos, "Photos du véhicule", 6);
   } else if (type === "pieces") {
     text(item.nom, "Nom de pièce", { max: 120 }); text(item.epaveId, "Référence d’épave", { max: 100 });
@@ -47,6 +49,7 @@ function assertShape(item, type, index) {
     if (item.reference !== undefined) text(item.reference, "Référence de pièce", { max: 40 });
     if (item.categorie !== undefined) text(item.categorie, "Catégorie de pièce", { max: 80 });
     if (item.rubrique !== undefined) text(item.rubrique, "Rubrique de pièce", { max: 80 });
+    for (const key of ["referenceConstructeur", "fabricant", "compatibilite", "notes"]) if (item[key] !== undefined) text(item[key], key, { required: false, max: 120 });
     if (item.photos !== undefined) validerPhotos(item.photos, "Photos de la pièce", 4);
     if (item.photoUrl) { let url; try { url = new URL(item.photoUrl); } catch { fail("Lien photo invalide."); } if (!["http:", "https:"].includes(url.protocol)) fail("Le lien photo doit utiliser HTTP ou HTTPS."); }
     amount(item.prixVente, "Prix de vente");
