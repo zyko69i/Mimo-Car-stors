@@ -48,6 +48,21 @@ describe("noyau sécurisé", () => {
     assert.throws(() => validerEtat({ epaves: [], pieces: [], ventes: [] }), /clients/);
     assert.throws(() => validerEtat({ ...fixture(), version: 2 }), /Version/);
   });
+  it("rejette les clients dupliqués par courriel ou téléphone normalisé", () => {
+    const duplicateEmail = fixture();
+    duplicateEmail.clients = [
+      { id: "c1", nom: "Alice", email: "Alice@example.com", telephone: "", dateCreation: ISO },
+      { id: "c2", nom: "Bob", email: "alice@example.com", telephone: "", dateCreation: ISO },
+    ];
+    assert.throws(() => validerEtat(duplicateEmail), /même adresse courriel/);
+
+    const duplicatePhone = fixture();
+    duplicatePhone.clients = [
+      { id: "c1", nom: "Alice", email: "", telephone: "06 12 34 56 78", dateCreation: ISO },
+      { id: "c2", nom: "Bob", email: "", telephone: "0612345678", dateCreation: ISO },
+    ];
+    assert.throws(() => validerEtat(duplicatePhone), /même numéro de téléphone/);
+  });
   it("rejette les IDs dupliqués, relations cassées et statut vendu incohérent", () => {
     const duplicate = fixture(); duplicate.pieces.push({ ...duplicate.pieces[0] });
     assert.throws(() => validerEtat(duplicate), /Identifiant dupliqué/);
