@@ -38,7 +38,8 @@ export default function PageAccueil() {
   const [filtreEpave, setFiltreEpave] = useState("toutes");
   const [tri, setTri] = useState("recent");
   const [periode, setPeriode] = useState("toutes");
-  const [menuOpen, setMenuOpen] = useState(false);\n  const [categoriePiece, setCategoriePiece] = useState("Moteur");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [categoriePiece, setCategoriePiece] = useState("Moteur");
   const [conflitStockage, setConflitStockage] = useState(false);
   const [stockagePersistant, setStockagePersistant] = useState(null);
   const [quotaStockage, setQuotaStockage] = useState(null);
@@ -114,14 +115,25 @@ export default function PageAccueil() {
     try { action(); if (succes) setSauvegarde(succes); }
     catch (e) { setErreur(e.message || "Une erreur est survenue."); }
   }
-  function ajouterEpave(e) {
+  async function lirePhotos(form, prefixe, maximum) {
+    const fichiers = Array.from({ length: maximum }, (_, i) => form.elements.namedItem(`${prefixe}${i + 1}`)?.files?.[0]).filter(Boolean);
+    return Promise.all(fichiers.map((fichier) => new Promise((resolve, reject) => {
+      if (!["image/jpeg", "image/png", "image/webp"].includes(fichier.type)) return reject(new Error("Format photo accepté : JPG, PNG ou WEBP."));
+      if (fichier.size > 2 * 1024 * 1024) return reject(new Error("Chaque photo doit peser 2 Mo maximum."));
+      const lecteur = new FileReader();
+      lecteur.onload = () => resolve(lecteur.result);
+      lecteur.onerror = () => reject(new Error("Lecture d’une photo impossible."));
+      lecteur.readAsDataURL(fichier);
+    })));
+  }
+  async function ajouterEpave(e) {
     e.preventDefault(); const form = e.currentTarget; const valeurs = new FormData(form);
-    try { const epave = creerEpave({ marque: valeurs.get("marque"), modele: valeurs.get("modele"), annee: valeurs.get("annee"), prixAchat: valeurs.get("prixAchat") }); setDonnees((etat) => ({ ...etat, epaves: [...etat.epaves, epave] })); form.reset(); setErreur(""); }
+    try { const photos = await lirePhotos(form, "photoVehicule", 6); const epave = creerEpave({ marque: valeurs.get("marque"), modele: valeurs.get("modele"), annee: valeurs.get("annee"), prixAchat: valeurs.get("prixAchat"), photos }); setDonnees((etat) => ({ ...etat, epaves: [...etat.epaves, epave] })); form.reset(); setErreur(""); }
     catch (error) { setErreur(error.message || "Vérifiez les champs saisis."); }
   }
-  function ajouterPiece(e) {
+  async function ajouterPiece(e) {
     e.preventDefault(); const form = e.currentTarget; const valeurs = new FormData(form);
-    try { const piece = creerPiece({ nom: valeurs.get("nom"), epaveId: valeurs.get("epaveId"), prixVente: valeurs.get("prixVente"), emplacement: valeurs.get("emplacement"), etat: valeurs.get("etat"), photoUrl: valeurs.get("photoUrl"), seuilCritique: valeurs.get("seuilCritique") }); if (!donnees.epaves.some((epave) => epave.id === piece.epaveId)) throw new Error("L’épave sélectionnée est introuvable."); setDonnees((etat) => ({ ...etat, pieces: [...etat.pieces, piece] })); form.reset(); setErreur(""); }
+    try { const photos = await lirePhotos(form, "photoPiece", 4); const piece = creerPiece({ nom: valeurs.get("nom"), epaveId: valeurs.get("epaveId"), prixVente: valeurs.get("prixVente"), emplacement: valeurs.get("emplacement"), etat: valeurs.get("etat"), photoUrl: valeurs.get("photoUrl"), seuilCritique: valeurs.get("seuilCritique"), categorie: valeurs.get("categorie"), rubrique: valeurs.get("rubrique"), photos }); if (!donnees.epaves.some((epave) => epave.id === piece.epaveId)) throw new Error("Le véhicule donneur sélectionné est introuvable."); setDonnees((etat) => ({ ...etat, pieces: [...etat.pieces, piece] })); form.reset(); setCategoriePiece("Moteur"); setErreur(""); }
     catch (error) { setErreur(error.message || "Vérifiez les champs saisis."); }
   }
   function enregistrerVente(e) {
