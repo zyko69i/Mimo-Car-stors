@@ -149,3 +149,27 @@ tbody tr:hover{background:#f5f9f6}
 .piece-catalogue-details{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .piece-catalogue-details strong{color:#20372d;font-size:.84rem;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:700px){.catalogue-grille{grid-template-columns:1fr}.catalogue-section{padding:18px}.catalogue-section .titre-section{align-items:flex-start;flex-direction:column}.carte-vehicule-photo,.carte-vehicule-visuel{height:145px}}
+
+/* Formulaires structurés du catalogue automobile */
+.grille-formulaires{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+.grille-formulaires>.panneau:last-child{grid-column:1/-1}
+.panneau-saisie{padding:24px}
+.entete-formulaire{display:flex;align-items:center;gap:13px;margin-bottom:20px;padding-bottom:15px;border-bottom:1px solid #e9efeb}
+.entete-formulaire h2{margin:0 0 4px}
+.entete-formulaire p{margin:0;color:#7a8780;font-size:.82rem}
+.icone-formulaire{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:12px;background:#eaf3ed;color:#176b52;font-family:Manrope,sans-serif;font-size:.85rem;font-weight:800}
+.grille-champs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.grille-champs label{min-width:0}
+.bloc-photos{display:grid;gap:12px;margin:5px 0 3px;padding:15px;border:1px solid #e4ebe6;border-radius:13px;background:#f8faf8}
+.bloc-photos>div:first-child{display:grid;gap:4px}
+.bloc-photos strong{color:#2c4035;font-size:.88rem}
+.bloc-photos small{color:#7b8981;font-size:.76rem}
+.grille-photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.grille-photos-piece{grid-template-columns:repeat(4,minmax(0,1fr))}
+.champ-photo{position:relative;display:flex;min-width:0;min-height:82px;align-items:center;justify-content:center;flex-direction:column;gap:5px;border:1px dashed #b9cbbf;border-radius:10px;background:#fff;color:#547062!important;cursor:pointer;overflow:hidden}
+.champ-photo span{font-size:1.35rem;line-height:1;color:#176b52}
+.champ-photo b{font-size:.72rem}
+.champ-photo input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.champ-photo:focus-within{outline:3px solid #176b5233;outline-offset:2px}
+@media(max-width:900px){.grille-formulaires{grid-template-columns:1fr 1fr}.grille-formulaires>.panneau:last-child{grid-column:1/-1}}
+@media(max-width:620px){.grille-formulaires{grid-template-columns:1fr}.grille-formulaires>.panneau:last-child{grid-column:auto}.grille-champs{grid-template-columns:1fr}.grille-photos{grid-template-columns:repeat(2,minmax(0,1fr))}.grille-photos-piece{grid-template-columns:repeat(2,minmax(0,1fr))}.panneau-saisie{padding:17px}}
