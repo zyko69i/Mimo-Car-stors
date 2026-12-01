@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { chargerDonnees, sauvegarderDonnees, CLE_STOCKAGE, ID_ONGLET, estimerTailleStockage, SEUIL_AVERTISSEMENT_OCTETS, demanderStockagePersistant, obtenirQuotaStockage } from "../data/storage";
 import { validerEtat } from "../core/validation";
 import { creerEpave } from "../core/epaves";
@@ -68,6 +68,8 @@ export default function PageAccueil() {
   const [conflitStockage, setConflitStockage] = useState(false);
   const [stockagePersistant, setStockagePersistant] = useState(null);
   const [quotaStockage, setQuotaStockage] = useState(null);
+  const [depenseEnEdition, setDepenseEnEdition] = useState(null);
+  const donneesRef = useRef(donnees);
 
   useEffect(() => {
     const detecterModificationExterne = (event) => {
@@ -147,12 +149,28 @@ export default function PageAccueil() {
     return () => { actif = false; };
   }, []);
 
+  useEffect(() => { donneesRef.current = donnees; }, [donnees]);
+
   useEffect(() => {
     if (!pret || chargementErreur || conflitStockage) return;
     setSauvegarde("Sauvegarde en cours…");
-    const timer = setTimeout(() => sauvegarderDonnees(donnees).then(() => setSauvegarde(`Enregistré à ${new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`)).catch((e) => { setErreur(e.message || "La sauvegarde a échoué."); setSauvegarde("Échec de sauvegarde"); }), 250);
+    const timer = setTimeout(() => sauvegarderDonnees(donnees).then(() => setSauvegarde(`Enregistré à ${new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`)).catch((e) => { setErreur(e.message || "La sauvegarde a échoué."); setSauvegarde("Échec de sauvegarde"); }), 100);
     return () => clearTimeout(timer);
   }, [donnees, pret, chargementErreur, conflitStockage]);
+
+  useEffect(() => {
+    if (!pret || chargementErreur || conflitStockage) return;
+    const viderSauvegarde = () => {
+      if (document.visibilityState === "hidden") sauvegarderDonnees(donneesRef.current).catch(() => {});
+    };
+    const avantFermeture = () => { sauvegarderDonnees(donneesRef.current).catch(() => {}); };
+    document.addEventListener("visibilitychange", viderSauvegarde);
+    window.addEventListener("pagehide", avantFermeture);
+    return () => {
+      document.removeEventListener("visibilitychange", viderSauvegarde);
+      window.removeEventListener("pagehide", avantFermeture);
+    };
+  }, [pret, chargementErreur, conflitStockage]);
 
   function executer(action, succes) {
     setErreur("");
@@ -185,19 +203,28 @@ export default function PageAccueil() {
     const form = e.currentTarget;
     const valeurs = new FormData(form);
     try {
-      const depense = creerDepense({
-        date: valeurs.get("date"),
-        categorie: valeurs.get("categorie"),
-        montant: valeurs.get("montant"),
-        description: valeurs.get("description"),
-        fournisseur: valeurs.get("fournisseur"),
-        epaveId: valeurs.get("epaveId"),
+      const depenseCreee = creerDepense({
+        date: valeurs.get("date"), categorie: valeurs.get("categorie"), montant: valeurs.get("montant"),
+        description: valeurs.get("description"), fournisseur: valeurs.get("fournisseur"), epaveId: valeurs.get("epaveId"),
       });
-      if (depense.epaveId && !donnees.epaves.some((epave) => epave.id === depense.epaveId)) throw new Error("Le véhicule associé est introuvable.");
-      setDonnees((etat) => ({ ...etat, depenses: [...(etat.depenses || []), depense] }));
+      if (depenseCreee.epaveId && !donnees.epaves.some((epave) => epave.id === depenseCreee.epaveId)) throw new Error("Le véhicule associé est introuvable.");
+      if (depenseEnEdition) {
+        const depense = { ...depenseCreee, id: depenseEnEdition.id };
+        setDonnees((etat) => ({ ...etat, depenses: (etat.depenses || []).map((ligne) => ligne.id === depense.id ? depense : ligne) }));
+        setSauvegarde("Dépense corrigée");
+      } else {
+        setDonnees((etat) => ({ ...etat, depenses: [...(etat.depenses || []), depenseCreee] }));
+      }
       form.reset();
+      setDepenseEnEdition(null);
       setErreur("");
     } catch (error) { setErreur(error.message || "Vérifiez les champs de la dépense."); }
+  }
+  function supprimerDepense(depense) {
+    if (!window.confirm(`Supprimer la dépense « ${depense.description} » de ${euro(depense.montant)} ?`)) return;
+    setDonnees((etat) => ({ ...etat, depenses: (etat.depenses || []).filter((ligne) => ligne.id !== depense.id) }));
+    if (depenseEnEdition?.id === depense.id) setDepenseEnEdition(null);
+    setSauvegarde("Dépense supprimée");
   }
   function enregistrerVente(e) {
     e.preventDefault(); const form = e.currentTarget; const valeurs = new FormData(form);
@@ -277,6 +304,9 @@ export default function PageAccueil() {
       [],
       ["JOURNAL DES DÉPENSES", "Date", "Catégorie", "Description", "Fournisseur", "Véhicule associé", "Montant (€)"],
       ...(donnees.depenses || []).map((depense) => { const vehicule = epavesParId[depense.epaveId]; return [dateLisible(depense.date), depense.categorie, depense.description, depense.fournisseur, vehicule ? `${vehicule.marque} ${vehicule.modele}` : "Général", depense.montant]; }),
+      [],
+      ["RENTABILITÉ PAR VÉHICULE", "Véhicule", "Ventes", "Chiffre d’affaires (€)", "Bénéfice brut (€)", "Dépenses directes (€)", "Part des frais généraux (€)", "Résultat net (€)"],
+      ...finance.performancesVehicules.map((ligne) => [ligne.nom, ligne.ventes, ligne.revenu, ligne.benefice, ligne.depensesDirectes, ligne.quotePartDepensesGenerales, ligne.resultatNet]),
       [],
       ["JOURNAL DES VENTES", "Pièce", "Référence", "Véhicule donneur", "Prix vente (€)", "Coût réparti (€)", "Bénéfice brut (€)"],
       ...donnees.ventes.map((vente) => {
@@ -370,8 +400,8 @@ export default function PageAccueil() {
         </article>
       </div>
       <div className="finance-grille-secondaire">
-        <article className="finance-panel"><div className="finance-panel-entete"><div><span className="finance-surtitre">PERFORMANCE</span><h3>Rentabilité par véhicule</h3><p>Résultats des pièces déjà vendues</p></div></div>
-          {finance.performancesVehicules.length ? <div className="finance-liste-performance">{finance.performancesVehicules.slice(0, 5).map((ligne) => <div className="finance-performance-ligne" key={ligne.id}><div><strong>{ligne.nom}</strong><small>{ligne.ventes} vente(s) · CA {euro(ligne.revenu)} · dépenses {euro(ligne.depenses)}</small></div><b className={ligne.resultatNet >= 0 ? "finance-positif" : "finance-negatif"}>{euro(ligne.resultatNet)} net</b></div>)}</div> : <p className="finance-vide">Les performances apparaîtront après vos premières ventes.</p>}
+        <article className="finance-panel"><div className="finance-panel-entete"><div><span className="finance-surtitre">PERFORMANCE</span><h3>Rentabilité par véhicule</h3><p>Frais directs et part des frais généraux répartis entre les véhicules</p></div></div>
+          {finance.performancesVehicules.length ? <div className="finance-liste-performance">{finance.performancesVehicules.slice(0, 5).map((ligne) => <div className="finance-performance-ligne" key={ligne.id}><div><strong>{ligne.nom}</strong><small>{ligne.ventes} vente(s) · CA {euro(ligne.revenu)} · direct {euro(ligne.depensesDirectes)} · frais généraux {euro(ligne.quotePartDepensesGenerales)}</small></div><b className={ligne.resultatNet >= 0 ? "finance-positif" : "finance-negatif"}>{euro(ligne.resultatNet)} net</b></div>)}</div> : <p className="finance-vide">Les performances apparaîtront après vos premières ventes.</p>}
         </article>
         <article className="finance-panel"><div className="finance-panel-entete"><div><span className="finance-surtitre">CATÉGORIES</span><h3>Répartition des ventes</h3><p>Catégories les plus rentables</p></div></div>
           {finance.performancesCategories.length ? <div className="finance-liste-performance">{finance.performancesCategories.slice(0, 5).map((ligne) => <div className="finance-performance-ligne" key={ligne.nom}><div><strong>{ligne.nom}</strong><small>{ligne.ventes} vente(s) · CA {euro(ligne.revenu)}</small></div><b className={ligne.benefice >= 0 ? "finance-positif" : "finance-negatif"}>{euro(ligne.benefice)}</b></div>)}</div> : <p className="finance-vide">Classez vos pièces et enregistrez des ventes pour comparer les catégories.</p>}
@@ -388,18 +418,18 @@ export default function PageAccueil() {
         <div><span>Résultat net calculé</span><strong className={finance.resultatNet >= 0 ? "finance-positif" : "finance-negatif"}>{euro(finance.resultatNet)}</strong></div>
         <div><span>Nombre de dépenses</span><strong>{finance.nombreDepenses}</strong></div>
       </div>
-      <form className="finance-form-depense" onSubmit={enregistrerDepense}>
-        <label>Date<input name="date" type="date" defaultValue={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,10)} required /></label>
-        <label>Catégorie<select name="categorie" defaultValue="Transport">{CATEGORIES_DEPENSES.map((categorie) => <option key={categorie}>{categorie}</option>)}</select></label>
-        <label>Montant TTC (€)<input name="montant" type="number" min="0.01" max="1000000000" step="0.01" placeholder="0,00" required /></label>
-        <label>Description<input name="description" maxLength="160" placeholder="Ex. transport du véhicule" required /></label>
-        <label>Fournisseur / bénéficiaire<input name="fournisseur" maxLength="120" placeholder="Nom du prestataire (facultatif)" /></label>
-        <label>Véhicule associé<select name="epaveId" defaultValue=""><option value="">Dépense générale</option>{donnees.epaves.map((epave) => <option key={epave.id} value={epave.id}>{epave.marque} {epave.modele}</option>)}</select></label>
-        <button className="bouton principal" type="submit">＋ Enregistrer la dépense</button>
+      <form className="finance-form-depense" key={depenseEnEdition?.id || "nouvelle-depense"} onSubmit={enregistrerDepense}>
+        <label>Date<input name="date" type="date" defaultValue={depenseEnEdition ? depenseEnEdition.date.slice(0, 10) : new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,10)} required /></label>
+        <label>Catégorie<select name="categorie" defaultValue={depenseEnEdition?.categorie || "Transport"}>{CATEGORIES_DEPENSES.map((categorie) => <option key={categorie}>{categorie}</option>)}</select></label>
+        <label>Montant TTC (€)<input name="montant" type="number" min="0.01" max="1000000000" step="0.01" defaultValue={depenseEnEdition?.montant ?? ""} placeholder="0,00" required /></label>
+        <label>Description<input name="description" maxLength="160" defaultValue={depenseEnEdition?.description || ""} placeholder="Ex. transport du véhicule" required /></label>
+        <label>Fournisseur / bénéficiaire<input name="fournisseur" maxLength="120" defaultValue={depenseEnEdition?.fournisseur || ""} placeholder="Nom du prestataire (facultatif)" /></label>
+        <label>Véhicule associé<select name="epaveId" defaultValue={depenseEnEdition?.epaveId || ""}><option value="">Dépense générale</option>{donnees.epaves.map((epave) => <option key={epave.id} value={epave.id}>{epave.marque} {epave.modele}</option>)}</select></label>
+        <div className="actions-ligne"><button className="bouton principal" type="submit">{depenseEnEdition ? "Enregistrer la correction" : "＋ Enregistrer la dépense"}</button>{depenseEnEdition && <button className="bouton secondaire" type="button" onClick={() => setDepenseEnEdition(null)}>Annuler</button>}</div>
       </form>
       {finance.depensesParCategorie.length > 0 && <div className="finance-categories-depenses"><strong>Répartition par catégorie</strong>{finance.depensesParCategorie.map((ligne) => <div key={ligne.categorie}><span>{ligne.categorie}</span><b>{euro(ligne.montant)}</b></div>)}</div>}
-      <div className="finance-table-wrap"><table className="finance-table"><thead><tr><th>Date</th><th>Catégorie</th><th>Description</th><th>Fournisseur</th><th>Véhicule</th><th>Montant</th></tr></thead><tbody>
-        {(donnees.depenses || []).slice().sort((a,b) => b.date.localeCompare(a.date)).slice(0,30).map((depense) => { const vehicule = epavesParId[depense.epaveId]; return <tr key={depense.id}><td>{dateLisible(depense.date)}</td><td>{depense.categorie}</td><td>{depense.description}</td><td>{depense.fournisseur || "—"}</td><td>{vehicule ? vehicule.marque + " " + vehicule.modele : "Général"}</td><td className="finance-negatif">− {euro(depense.montant)}</td></tr>; })}
+      <div className="finance-table-wrap"><table className="finance-table"><thead><tr><th>Date</th><th>Catégorie</th><th>Description</th><th>Fournisseur</th><th>Véhicule</th><th>Montant</th><th>Actions</th></tr></thead><tbody>
+        {(donnees.depenses || []).slice().sort((a,b) => b.date.localeCompare(a.date)).map((depense) => { const vehicule = epavesParId[depense.epaveId]; return <tr key={depense.id}><td>{dateLisible(depense.date)}</td><td>{depense.categorie}</td><td>{depense.description}</td><td>{depense.fournisseur || "—"}</td><td>{vehicule ? vehicule.marque + " " + vehicule.modele : "Général"}</td><td className="finance-negatif">− {euro(depense.montant)}</td><td><div className="actions-ligne"><button className="bouton secondaire" type="button" onClick={() => { setDepenseEnEdition(depense); document.getElementById("journal-depenses")?.scrollIntoView({ behavior: "smooth" }); }}>Modifier</button><button className="bouton secondaire" type="button" onClick={() => supprimerDepense(depense)}>Supprimer</button></div></td></tr>; })}
       </tbody></table>{!(donnees.depenses || []).length && <p className="finance-vide">Aucune dépense enregistrée. Ajoutez vos premiers frais ci-dessus pour obtenir une vision du résultat net.</p>}</div>
       <p className="finance-note">Les dépenses sont conservées uniquement dans ce navigateur et incluses dans la sauvegarde JSON. Saisissez ici les frais qui ne sont pas déjà inclus dans le coût réparti des ventes, afin d’éviter un double comptage. Les montants sont saisis tels quels ; aucune TVA déductible ou récupération fiscale n’est calculée.</p>
     </section></details></section>
