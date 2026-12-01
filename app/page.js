@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { chargerDonnees, sauvegarderDonnees, CLE_STOCKAGE, estimerTailleStockage, SEUIL_AVERTISSEMENT_OCTETS } from "../data/storage";
+import { chargerDonnees, sauvegarderDonnees, CLE_STOCKAGE, estimerTailleStockage, SEUIL_AVERTISSEMENT_OCTETS, demanderStockagePersistant, obtenirQuotaStockage } from "../data/storage";
 import { validerEtat } from "../core/validation";
 import { creerEpave } from "../core/epaves";
 import { creerPiece } from "../core/pieces";
@@ -26,6 +26,8 @@ export default function PageAccueil() {
   const [periode, setPeriode] = useState("toutes");
   const [menuOpen, setMenuOpen] = useState(false);
   const [conflitStockage, setConflitStockage] = useState(false);
+  const [stockagePersistant, setStockagePersistant] = useState(null);
+  const [quotaStockage, setQuotaStockage] = useState(null);
 
   useEffect(() => {
     const detecterModificationExterne = (event) => {
@@ -35,7 +37,12 @@ export default function PageAccueil() {
       }
     };
     window.addEventListener("storage", detecterModificationExterne);
-    return () => window.removeEventListener("storage", detecterModificationExterne);
+    let canal;
+    try {
+      canal = new BroadcastChannel("mimouni-car-store-stockage");
+      canal.onmessage = (event) => { if (event.data?.cle === CLE_STOCKAGE) detecterModificationExterne({ key: CLE_STOCKAGE }); };
+    } catch { /* Le navigateur peut ne pas prendre en charge BroadcastChannel. */ }
+    return () => { window.removeEventListener("storage", detecterModificationExterne); canal?.close(); };
   }, []);
 
   useEffect(() => {
@@ -62,6 +69,16 @@ export default function PageAccueil() {
       setPret(true);
     }
   }
+
+  useEffect(() => {
+    demanderStockagePersistant().then(setStockagePersistant);
+  }, []);
+
+  useEffect(() => {
+    let actif = true;
+    obtenirQuotaStockage().then((quota) => { if (actif) setQuotaStockage(quota); });
+    return () => { actif = false; };
+  }, [donnees]);
 
   useEffect(() => {
     let actif = true;
@@ -172,10 +189,10 @@ export default function PageAccueil() {
       </nav>
     </aside>
 
-    <header className="entete"><div><p className="surtitre">Centre de pilotage · Gestion d’activité</p><h1>Mimouni Car Store</h1><p className="sous-titre">Une vue claire de vos véhicules, pièces et ventes.</p></div><div className="actions-entete"><span className="etat-sauvegarde" role="status">● {sauvegarde}</span><span className="etat-sauvegarde">Données locales : {tailleStockageKo} Ko</span><button className="bouton secondaire" type="button" onClick={() => executer(() => exporterSauvegardeJSON(donnees))}>Exporter la sauvegarde</button></div></header>
+    <header className="entete"><div><p className="surtitre">Centre de pilotage · Gestion d’activité</p><h1>Mimouni Car Store</h1><p className="sous-titre">Une vue claire de vos véhicules, pièces et ventes.</p></div><div className="actions-entete"><span className="etat-sauvegarde" role="status">● {sauvegarde}</span><span className="etat-sauvegarde">Données : {tailleStockageKo} Ko · {stockagePersistant === true ? "stockage persistant" : stockagePersistant === false ? "stockage standard" : "vérification du stockage"}</span><button className="bouton secondaire" type="button" onClick={() => executer(() => exporterSauvegardeJSON(donnees))}>Exporter la sauvegarde</button></div></header>
 
     {erreur && <p className="message-erreur" role="alert">{erreur}</p>}
-    {tailleStockage >= SEUIL_AVERTISSEMENT_OCTETS && <aside className="alerte-stock" role="alert"><strong>Stockage local volumineux ({tailleStockageKo} Ko).</strong> Le quota varie selon le navigateur et peut être atteint. Exportez une sauvegarde JSON sur un autre support. Aucune donnée ne sera supprimée automatiquement.</aside>}
+    {(quotaStockage?.quota && quotaStockage?.utilise !== null ? quotaStockage.utilise / quotaStockage.quota >= 0.85 : tailleStockage >= SEUIL_AVERTISSEMENT_OCTETS) && <aside className="alerte-stock" role="alert"><strong>Espace de stockage navigateur bientôt saturé.</strong> {quotaStockage?.quota ? `Le navigateur indique ${Math.round((quotaStockage.utilise / quotaStockage.quota) * 100)} % de l’espace du site utilisé.` : `Les données de l’application occupent environ ${tailleStockageKo} Ko.`} Exportez une sauvegarde JSON sur un autre support. Aucune donnée ne sera supprimée automatiquement.</aside>}
     {conflitStockage && <aside className="alerte-stock" role="alert"><strong>Autre onglet détecté.</strong> Les données ont changé ailleurs. La sauvegarde automatique est suspendue. Si cet onglet contient des modifications à conserver, exportez d’abord une sauvegarde JSON, puis rechargez la page pour récupérer les dernières données. <button className="bouton secondaire" type="button" onClick={() => window.location.reload()}>Recharger les données</button></aside>}
     <section id="vue-ensemble" className="indicateurs" aria-label="Indicateurs d’activité">
       <article className="carte-indicateur"><span>Capital investi</span><strong>{euro(capital)}</strong><small>{donnees.epaves.length} véhicule(s) acquis</small></article>
