@@ -208,7 +208,7 @@ describe("tableau de bord financier", () => {
     assert.equal(resultat.coutStockEstime, 400);
     assert.equal(resultat.margePotentielleStock, -150);
     assert.equal(resultat.nombrePiecesReservees, 1);
-    assert.equal(resultat.evolution.at(-1).revenu, 500);
+    assert.equal(resultat.evolution.find((mois) => mois.cle === "2026-11").revenu, 500);
     assert.equal(resultat.performancesVehicules[0].nom, "Renault Clio");
     assert.equal(resultat.performancesCategories[0].nom, "Électricité");
     assert.deepEqual(donnees, avant, "le calcul financier ne doit pas modifier les données métier");
