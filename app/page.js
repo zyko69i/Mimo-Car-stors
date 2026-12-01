@@ -33,6 +33,24 @@ export default function PageAccueil() {
     return () => window.removeEventListener("keydown", fermerAvecEchap);
   }, [menuOpen]);
 
+  async function rechargerDonnees() {
+    setPret(false);
+    setChargementErreur(false);
+    setErreur("");
+    setSauvegarde("Chargement…");
+    try {
+      const etat = await chargerDonnees();
+      setDonnees(etat);
+      setSauvegarde("Données chargées");
+    } catch (e) {
+      setErreur(e.message || "Le chargement a échoué.");
+      setChargementErreur(true);
+      setSauvegarde("Chargement impossible");
+    } finally {
+      setPret(true);
+    }
+  }
+
   useEffect(() => {
     let actif = true;
     chargerDonnees().then((etat) => { if (actif) { setDonnees(etat); setSauvegarde("Données chargées"); } })
@@ -116,7 +134,7 @@ export default function PageAccueil() {
   };
 
   if (!pret) return <main className="conteneur"><p>Chargement des données…</p></main>;
-  if (chargementErreur) return <main className="conteneur"><header className="entete"><div><p className="surtitre">Gestion d’activité</p><h1>Mimouni Car Store</h1><p className="sous-titre">Les données existantes sont conservées tant que l’import d’une sauvegarde valide n’a pas réussi.</p></div></header><p className="message-erreur" role="alert">{erreur}</p><section className="panneau sauvegarde"><div><h2>Restaurer une sauvegarde valide</h2><p className="aide">Les données ne seront remplacées qu’après validation complète et confirmation.</p></div><label className="bouton secondaire bouton-fichier">Choisir un JSON<input type="file" accept="application/json,.json" onChange={importerJSON} /></label></section></main>;
+  if (chargementErreur) return <main className="conteneur"><header className="entete"><div><p className="surtitre">Gestion d’activité</p><h1>Mimouni Car Store</h1><p className="sous-titre">Les données existantes sont conservées tant que l’import d’une sauvegarde valide n’a pas réussi.</p></div></header><p className="message-erreur" role="alert">{erreur}</p><section className="panneau sauvegarde"><div><h2>Récupérer les données</h2><p className="aide">Réessayez le chargement si le problème est temporaire, ou restaurez une sauvegarde JSON valide. Les données locales ne sont pas remplacées sans confirmation.</p></div><div className="actions-ligne"><button className="bouton secondaire" type="button" onClick={rechargerDonnees}>Réessayer</button><label className="bouton secondaire bouton-fichier">Choisir un JSON<input type="file" accept="application/json,.json" onChange={importerJSON} /></label></div></section></main>;
 
   return <main className="conteneur">
     {/* Bouton hamburger flottant */}
