@@ -144,7 +144,7 @@ export default function PageAccueil() {
 
     {/* Overlay + Menu latéral */}
     {menuOpen && <div className="menu-overlay" onClick={() => setMenuOpen(false)} />}
-    <aside id="menu-navigation" className={`menu-lateral ${menuOpen ? "ouvert" : ""}`} aria-hidden={!menuOpen}>
+    <aside id="menu-navigation" className={`menu-lateral ${menuOpen ? "ouvert" : ""}`} aria-hidden={!menuOpen} inert={!menuOpen}>
       <div className="menu-header">
         <h3>Navigation</h3>
         <button className="bouton-fermer" onClick={() => setMenuOpen(false)} aria-label="Fermer le menu">×</button>
