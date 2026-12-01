@@ -48,7 +48,7 @@ La suite couvre les règles métier, les relations entre véhicules/pièces/vent
 
 ### Ventes et clients
 - Une pièce ne peut être vendue qu'une seule fois.
-- La vente conserve le prix, le coût estimé au moment de la vente, le bénéfice brut et les coordonnées du client.
+- La vente conserve le prix, le coût estimé au moment de la vente, le bénéfice brut et les coordonnées du client.\n- Le prix et la date d’une vente peuvent être corrigés ; son bénéfice brut est recalculé. Une vente peut aussi être annulée après confirmation : la pièce revient en stock.
 - Export CSV de l'historique des ventes.
 
 ### Dépenses
