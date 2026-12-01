@@ -213,6 +213,38 @@ export default function PageAccueil() {
     setMenuOpen(false);
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
   };
+  function exporterRapportFinancier() {
+    const lignes = [
+      ["RAPPORT FINANCIER MIMO CAR"],
+      ["Indicateur", "Montant / valeur"],
+      ["Chiffre d’affaires cumulé (€)", finance.chiffreAffaires],
+      ["Bénéfice brut réalisé (€)", finance.beneficeRealise],
+      ["Coût de revient des ventes (€)", finance.coutRevientVendu],
+      ["Marge brute (%)", (finance.tauxMarge * 100).toFixed(2)],
+      ["Achats véhicules (€)", finance.capitalAchats],
+      ["Valeur de vente du stock (€)", finance.valeurStock],
+      ["Coût estimé du stock (€)", finance.coutStockEstime],
+      ["Marge potentielle du stock (€)", finance.margePotentielleStock],
+      ["Panier moyen (€)", finance.panierMoyen],
+      [],
+      ["ÉVOLUTION MENSUELLE", "Chiffre d’affaires (€)", "Bénéfice brut (€)", "Nombre de ventes"],
+      ...finance.evolution.map((ligne) => [ligne.cle, ligne.revenu, ligne.benefice, ligne.ventes]),
+      [],
+      ["JOURNAL DES VENTES", "Pièce", "Référence", "Véhicule donneur", "Prix vente (€)", "Coût réparti (€)", "Bénéfice brut (€)"],
+      ...donnees.ventes.map((vente) => {
+        const piece = piecesParId[vente.pieceId];
+        const epave = piece ? epavesParId[piece.epaveId] : null;
+        return [dateLisible(vente.dateVente), piece?.nom || "Pièce inconnue", piece?.reference || "", epave ? epave.marque + " " + epave.modele : "", vente.prixVente, vente.cout, vente.benefice];
+      }),
+      [],
+      ["STOCK DISPONIBLE", "Pièce", "Référence", "Catégorie", "Véhicule donneur", "Prix prévu (€)"],
+      ...donnees.pieces.filter((piece) => piece.statut === "en stock").map((piece) => {
+        const epave = epavesParId[piece.epaveId];
+        return [piece.nom, piece.reference || "", piece.categorie || "", epave ? epave.marque + " " + epave.modele : "", piece.prixVente];
+      }),
+    ];
+    exporterCSV("rapport-financier-mimo-car.csv", lignes);
+  }
 
   if (!pret) return <main className="conteneur"><p>Chargement des données…</p></main>;
   if (chargementErreur) return <main className="conteneur"><header className="entete"><div><p className="surtitre">Gestion d’activité</p><h1>Mimouni Car Store</h1><p className="sous-titre">Les données existantes sont conservées tant que l’import d’une sauvegarde valide n’a pas réussi.</p></div></header><p className="message-erreur" role="alert">{erreur}</p><section className="panneau sauvegarde"><div><h2>Récupérer les données</h2><p className="aide">Réessayez le chargement si le problème est temporaire, ou restaurez une sauvegarde JSON valide. Les données locales ne sont pas remplacées sans confirmation.</p></div><div className="actions-ligne"><button className="bouton secondaire" type="button" onClick={rechargerDonnees}>Réessayer</button><label className="bouton secondaire bouton-fichier">Choisir un JSON<input type="file" accept="application/json,.json" onChange={importerJSON} /></label></div></section></main>;
