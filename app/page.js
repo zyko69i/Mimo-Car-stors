@@ -6,7 +6,7 @@ import { validerEtat } from "../core/validation";
 import { creerEpave } from "../core/epaves";
 import { creerPiece } from "../core/pieces";
 import { vendrePiece } from "../ventes/ventes";
-import { exporterCSV, exporterSauvegardeJSON } from "../core/export";
+import { exporterCSV, exporterSauvegardeJSON, LIMITE_SAUVEGARDE_OCTETS } from "../core/export";
 
 const VIDE = { epaves: [], pieces: [], ventes: [], clients: [] };
 const EURO = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
@@ -118,7 +118,7 @@ export default function PageAccueil() {
   async function importerJSON(e) {
     const input = e.target; const fichier = input.files?.[0]; if (!fichier) return; setErreur("");
     try {
-      if (fichier.size > 5 * 1024 * 1024) throw new Error("La sauvegarde dépasse la limite de 5 Mo.");
+      if (fichier.size > LIMITE_SAUVEGARDE_OCTETS) throw new Error("La sauvegarde dépasse la limite autorisée de 100 Mo.");
       const parsed = JSON.parse(await fichier.text());
       const valide = validerEtat(parsed);
       if (!window.confirm(`Cette sauvegarde contient ${valide.epaves.length} épave(s), ${valide.pieces.length} pièce(s) et ${valide.ventes.length} vente(s). Elle remplacera toutes les données de ce navigateur. Continuer ?`)) return;
@@ -213,7 +213,7 @@ export default function PageAccueil() {
     <section id="ventes" className="panneau section-table"><div className="titre-section"><div><h2>Historique des ventes</h2><p className="aide">{ventesFiltrees.length} vente(s) affichée(s) · coordonnées client exclues des exports</p></div><div className="actions-ligne"><label className="filtre-periode">Période<select value={periode} onChange={(e) => setPeriode(e.target.value)}><option value="toutes">Toutes</option><option value="7">7 derniers jours</option><option value="30">30 derniers jours</option></select></label><button className="bouton secondaire" type="button" onClick={() => executer(() => exporterCSV("ventes.csv", [["Date","Pièce","Client","Prix de vente","Coût estimé à la vente","Bénéfice"], ...ventesFiltrees.map((vente) => [vente.dateVente,piecesParId[vente.pieceId]?.nom || "Pièce indisponible",vente.clientNom || clientsParId[vente.clientId]?.nom || "Client inconnu",vente.prixVente,vente.cout,vente.benefice])]))}>Exporter les ventes CSV</button></div></div>
       {donnees.ventes.length === 0 ? <p className="etat-vide">Aucune vente pour le moment. Les ventes confirmées apparaîtront ici.</p> : ventesFiltrees.length === 0 ? <p className="etat-vide">Aucune vente sur cette période.</p> : <div className="table-defilante table-responsive"><table><thead><tr><th>Date</th><th>Pièce</th><th>Client</th><th>Vente</th><th>Coût estimé à la vente</th><th>Bénéfice</th></tr></thead><tbody>{ventesFiltrees.map((vente) => <tr key={vente.id}><td data-label="Date">{dateLisible(vente.dateVente)}</td><td data-label="Pièce">{piecesParId[vente.pieceId]?.nom || "Pièce introuvable"}</td><td data-label="Client">{vente.clientNom || clientsParId[vente.clientId]?.nom || "Client introuvable"}</td><td data-label="Vente">{euro(vente.prixVente)}</td><td data-label="Coût estimé à la vente">{euro(vente.cout)}</td><td data-label="Bénéfice">{euro(vente.benefice)}</td></tr>)}</tbody></table></div>}
     </section>
-    <section id="sauvegarde" className="panneau sauvegarde"><div><h2>Restaurer une sauvegarde</h2><p className="aide">Fichier limité à 5 Mo, intégralement validé avant remplacement des données locales.</p></div><label className="bouton secondaire bouton-fichier">Importer un JSON<input type="file" accept="application/json,.json" onChange={importerJSON} /></label></section>
+    <section id="sauvegarde" className="panneau sauvegarde"><div><h2>Restaurer une sauvegarde</h2><p className="aide">Fichier limité à 100 Mo, intégralement validé avant remplacement des données locales.</p></div><label className="bouton secondaire bouton-fichier">Importer un JSON<input type="file" accept="application/json,.json" onChange={importerJSON} /></label></section>
     <footer className="pied-page">Les informations sont conservées dans ce navigateur uniquement. Pour synchroniser plusieurs appareils, une API sécurisée et une base de données seront nécessaires.</footer>
   </main>;
 }
