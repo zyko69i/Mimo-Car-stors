@@ -228,6 +228,59 @@ export default function PageAccueil() {
     if (depenseEnEdition?.id === depense.id) setDepenseEnEdition(null);
     setSauvegarde("Dépense supprimée");
   }
+  function supprimerPiece(piece) {
+    if (piece.statut === "vendu") {
+      setErreur("Cette pièce est vendue. Pour conserver l’historique, annulez d’abord la vente.");
+      return;
+    }
+    const ventesLiees = donnees.ventes.filter((vente) => vente.pieceId === piece.id);
+    if (ventesLiees.length > 0) {
+      setErreur("Cette pièce possède un historique de vente. Elle ne peut pas être supprimée.");
+      return;
+    }
+    if (!window.confirm(`Supprimer la pièce « ${piece.nom} » (${piece.reference || "sans référence"}) ? Cette action supprimera uniquement cette pièce.`)) return;
+    const nouvelEtat = {
+      ...donnees,
+      pieces: donnees.pieces.filter((ligne) => ligne.id !== piece.id),
+    };
+    try {
+      validerEtat(nouvelEtat, { accepterMeta: false });
+      setDonnees(nouvelEtat);
+      setPieceSelectionneeId(null);
+      setSauvegarde("Pièce supprimée");
+      setErreur("");
+    } catch (error) {
+      setErreur(error.message || "Impossible de supprimer cette pièce.");
+    }
+  }
+
+  function supprimerEpave(epave) {
+    const piecesLiees = donnees.pieces.filter((piece) => piece.epaveId === epave.id);
+    const depensesLiees = (donnees.depenses || []).filter((depense) => depense.epaveId === epave.id);
+    if (piecesLiees.length > 0) {
+      setErreur("Ce véhicule possède encore des pièces. Supprimez d’abord les pièces concernées.");
+      return;
+    }
+    if (depensesLiees.length > 0) {
+      setErreur("Ce véhicule est lié à des dépenses. Supprimez d’abord les dépenses concernées.");
+      return;
+    }
+    if (!window.confirm(`Supprimer le véhicule donneur « ${epave.marque} ${epave.modele} » ? Cette action supprimera uniquement ce véhicule.`)) return;
+    const nouvelEtat = {
+      ...donnees,
+      epaves: donnees.epaves.filter((ligne) => ligne.id !== epave.id),
+    };
+    try {
+      validerEtat(nouvelEtat, { accepterMeta: false });
+      setDonnees(nouvelEtat);
+      setVehiculeSelectionneId(null);
+      setPieceSelectionneeId(null);
+      setSauvegarde("Véhicule supprimé");
+      setErreur("");
+    } catch (error) {
+      setErreur(error.message || "Impossible de supprimer ce véhicule.");
+    }
+  }
   function corrigerVente(e) {
     e.preventDefault();
     const valeurs = new FormData(e.currentTarget);
@@ -506,7 +559,7 @@ export default function PageAccueil() {
         return <article className="carte-vehicule carte-vehicule-cliquable" key={epave.id} role="button" tabIndex={0} aria-haspopup="dialog" aria-label={`Ouvrir les pièces de ${epave.marque} ${epave.modele}`} onClick={() => { setVehiculeSelectionneId(epave.id); setPieceSelectionneeId(null); }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setVehiculeSelectionneId(epave.id); setPieceSelectionneeId(null); } }}>
           {premierePhoto ? <img className="carte-vehicule-photo" src={premierePhoto} alt={`Photo de ${epave.marque} ${epave.modele}`} loading="lazy" /> : <div className="carte-vehicule-visuel" aria-hidden="true"><span>{epave.marque.slice(0,1).toUpperCase()}</span></div>}{epave.photos?.length > 1 && <div className="mini-galerie">{epave.photos.slice(1).map((photo,i)=><img key={i} src={photo} alt={`Vue ${i+2} de ${epave.marque} ${epave.modele}`} loading="lazy" />)}</div>}
           <div className="carte-vehicule-contenu">
-            <div className="carte-vehicule-titre"><div><h3>{epave.marque} {epave.modele}</h3><p>{epave.annee || "Année non renseignée"}{epave.motorisation ? " · " + epave.motorisation : ""}</p></div><span className="catalogue-compteur">{piecesEpave.length} pièce(s)</span></div>
+            <div className="carte-vehicule-titre"><div><h3>{epave.marque} {epave.modele}</h3><p>{epave.annee || "Année non renseignée"}{epave.motorisation ? " · " + epave.motorisation : ""}</p></div><div className="actions-ligne"><span className="catalogue-compteur">{piecesEpave.length} pièce(s)</span><button className="bouton secondaire" type="button" onClick={(event) => { event.stopPropagation(); supprimerEpave(epave); }}>Supprimer</button></div></div>
             {(epave.immatriculation || epave.kilometrage !== null && epave.kilometrage !== undefined || epave.carburant || epave.boite || epave.vin) && <div className="details-vehicule">{epave.immatriculation && <span><b>Immat.</b> {epave.immatriculation}</span>}{epave.kilometrage !== null && epave.kilometrage !== undefined && <span><b>Kilométrage</b> {Number(epave.kilometrage).toLocaleString("fr-FR")} km</span>}{epave.carburant && <span><b>Carburant</b> {epave.carburant}</span>}{epave.boite && <span><b>Boîte</b> {epave.boite}</span>}{epave.vin && <span><b>VIN</b> {epave.vin}</span>}</div>}
             {piecesEpave.length === 0 ? <p className="aide">Aucune pièce rattachée à ce véhicule.</p> : <ul className="liste-pieces-vehicule">{piecesEpave.map((piece) => <li key={piece.id}>
               <span className="piece-catalogue-nom">{(piece.photos?.[0] || piece.photoUrl) && <img className="mini-photo-piece" src={piece.photos?.[0] || piece.photoUrl} alt="" loading="lazy" />}{piece.nom}<small>{piece.reference || "Ancienne référence"} · {piece.categorie || "Sans catégorie"}{piece.rubrique ? " / " + piece.rubrique : ""}{piece.referenceConstructeur ? " · OEM " + piece.referenceConstructeur : ""}{piece.fabricant ? " · " + piece.fabricant : ""}{piece.compatibilite ? " · " + piece.compatibilite : ""}{piece.etat ? " · " + piece.etat : ""}</small>{piece.notes && <small className="piece-notes">{piece.notes}</small>}</span>
@@ -552,7 +605,7 @@ export default function PageAccueil() {
               <div><dt>Seuil d’alerte</dt><dd>{piece.seuilCritique ?? 0}</dd></div><div><dt>Ajoutée le</dt><dd>{dateLisible(piece.dateAjout)}</dd></div>
             </dl>
             <div className="notes-fiche-piece"><strong>Observations</strong><p>{piece.notes || "Aucune observation renseignée."}</p></div>
-            <div className="actions-fiche-piece"><button className="bouton secondaire" type="button" onClick={() => executer(() => exporterPDFFichePiece(piece, vehicule))}>Télécharger la fiche PDF</button>{vehiculeSelectionneId && <button className="bouton secondaire" type="button" onClick={() => setPieceSelectionneeId(null)}>Retour aux pièces</button>}</div>
+            <div className="actions-fiche-piece"><button className="bouton secondaire" type="button" onClick={() => executer(() => exporterPDFFichePiece(piece, vehicule))}>Télécharger la fiche PDF</button><button className="bouton secondaire" type="button" onClick={() => supprimerPiece(piece)}>Supprimer la pièce</button>{vehiculeSelectionneId && <button className="bouton secondaire" type="button" onClick={() => setPieceSelectionneeId(null)}>Retour aux pièces</button>}</div>
           </div>
         </section>
       </div>;
