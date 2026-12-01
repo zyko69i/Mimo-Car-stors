@@ -68,6 +68,20 @@ export function validerEtat(donnees, { accepterMeta = true } = {}) {
   const epaves = new Set(donnees.epaves.map((x) => x.id));
   const pieces = new Map(donnees.pieces.map((x) => [x.id, x]));
   const clients = new Set(donnees.clients.map((x) => x.id));
+  const emailsClients = new Set();
+  const telephonesClients = new Set();
+  for (const client of donnees.clients) {
+    const email = client.email.trim().toLowerCase();
+    const telephone = client.telephone.trim().replace(/\D/g, "");
+    if (email) {
+      if (emailsClients.has(email)) fail("Plusieurs clients utilisent la même adresse courriel.");
+      emailsClients.add(email);
+    }
+    if (telephone) {
+      if (telephonesClients.has(telephone)) fail("Plusieurs clients utilisent le même numéro de téléphone.");
+      telephonesClients.add(telephone);
+    }
+  }
   for (const piece of donnees.pieces) if (!epaves.has(piece.epaveId)) fail(`Épave introuvable pour la pièce « ${piece.nom} ».`);
   const ventesPieces = new Set();
   for (const vente of donnees.ventes) {
