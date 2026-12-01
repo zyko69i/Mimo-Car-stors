@@ -246,6 +246,34 @@ describe("tableau de bord financier", () => {
     assert.equal(resultat.depensesParCategorie.length, 2);
   });
 
+  it("déduit les dépenses affectées à chaque véhicule de sa rentabilité", () => {
+    const donnees = {
+      epaves: [{ id: "e1", marque: "Renault", modele: "Clio" }, { id: "e2", marque: "Peugeot", modele: "208" }],
+      pieces: [
+        { id: "p1", nom: "Alternateur", epaveId: "e1", statut: "vendu" },
+        { id: "p2", nom: "Phare", epaveId: "e2", statut: "vendu" },
+      ],
+      ventes: [
+        { id: "v1", pieceId: "p1", dateVente: ISO, prixVente: 300, cout: 200, benefice: 100 },
+        { id: "v2", pieceId: "p2", dateVente: ISO, prixVente: 250, cout: 150, benefice: 100 },
+      ],
+      clients: [],
+      depenses: [
+        { id: "d1", date: ISO, categorie: "Transport", montant: 30, description: "Transport", fournisseur: "", epaveId: "e1" },
+        { id: "d2", date: ISO, categorie: "Réparation / préparation", montant: 20, description: "Réparation", fournisseur: "", epaveId: "e2" },
+        { id: "d3", date: ISO, categorie: "Administratif", montant: 10, description: "Frais généraux", fournisseur: "", epaveId: "" },
+      ],
+    };
+    const resultat = calculerIndicateursFinanciers(donnees, 6, new Date("2026-12-01T12:00:00.000Z"));
+    const clio = resultat.performancesVehicules.find((x) => x.id === "e1");
+    const peugeot = resultat.performancesVehicules.find((x) => x.id === "e2");
+    assert.equal(clio.depenses, 30);
+    assert.equal(clio.resultatNet, 70);
+    assert.equal(peugeot.depenses, 20);
+    assert.equal(peugeot.resultatNet, 80);
+    assert.equal(resultat.resultatNet, 140);
+  });
+
   it("gère un historique vide et ignore les ventes hors période", () => {
     const vide = calculerIndicateursFinanciers({ epaves: [], pieces: [], ventes: [], clients: [] }, 6, new Date("2026-12-01T12:00:00.000Z"));
     assert.equal(vide.chiffreAffaires, 0);
