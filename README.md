@@ -39,7 +39,7 @@ Ils vérifient notamment : le rejet des champs inattendus et des identifiants du
 
 - Enregistrer des épaves avec marque, modèle, année et prix d'achat.
 - Ajouter des pièces et les lier à leur épave d'origine.
-- Consulter le stock, les seuils critiques et l'historique des ventes.
+- Consulter le stock, les seuils critiques de chaque épave et l'historique des ventes. Le seuil critique est actuellement appliqué au nombre de pièces en stock issues de l'épave.
 - Enregistrer une vente et calculer le coût estimé au moment de la vente et le bénéfice brut. Le coût estimé répartit le prix d’achat de l’épave entre les pièces qui lui sont rattachées au moment de la vente.
 - Exporter l'inventaire et les ventes en CSV (protection contre l'injection de formules).
 - Exporter et restaurer une sauvegarde JSON.
